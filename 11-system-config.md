@@ -59,6 +59,8 @@ Changes to configuration files persist across reboots. The overlay partition is 
 
 Thingino automatically receives timezone from DHCP Option 101 and NTP server from DHCP Option 42. DHCP can deliver timezone names with underscores, and the camera maps underscores to spaces so the zone resolves instead of falling back to UTC.
 
+**Apply on save:** changes to the NTP server and remote syslog settings in the Web UI now take effect immediately on Save -- no reboot required. The UI also reports when a service restart fails, and it compares the effective running settings so you can tell whether a Save actually applied.
+
 ---
 
 <- [Previous: PTZ (Pan-Tilt-Zoom)](10-ptz.md) | [Next: Firmware Updates](12-firmware-updates.md) ->

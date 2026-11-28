@@ -130,6 +130,12 @@ Thingino supports VPN solutions for remote access:
 
 On Realtek USB WiFi drivers (8188/8189/8192/8733/8812 families), disabling roaming in your build config is honored: layer-2 roaming is not compiled in for these builds, and roaming clients that hop between APs behave predictably.
 
+## Ethernet / Wired Uplink
+
+On cameras with a wired Ethernet port (or both wired and wireless uplinks), the network stack now prefers the wired interface whenever its link is up, and falls back to WiFi automatically when no wired uplink is present. Every wired interface is checked, not just `eth0`, so USB adapters and extra NICs behave the same. When a wired link exists but carries no actual uplink, the wireless connection is kept instead of being dropped.
+
+**Static DNS:** setting DNS servers with the `static_dns` network option adds those servers only to interfaces in static-IP mode. DHCP-managed interfaces keep their automatically learned DNS servers.
+
 ---
 
 <- [Previous: Web UI](03-web-ui.md) | [Next: Streaming and Video](05-streaming.md) ->

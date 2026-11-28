@@ -33,7 +33,11 @@ mpv rtsp://thingino:thingino@192.168.1.10:554/ch0 \
 
 When available, WebRTC provides ultra-low-latency live view in the Web UI. The camera's streaming daemon handles WebRTC negotiation automatically.
 
-On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked.
+On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked. Zoom is rejected when the current crop window is zero (e.g. right after boot) instead of silently producing a broken view.
+
+### The fMP4 Preview Player
+
+The default browser preview plays an fMP4 (fragmented MP4) stream pulled continuously from the camera. Recent builds fixed a preview freeze: the player previously lost sync when the encoder restarted mid-stream (a jump in timestamps) and all buffered frames piled up until the video visibly froze. The player now follows real time across such jumps and only reconnects when the stream actually stops. If you still see a freeze on an older build, reloading the page re-syncs the player; the same fix protects sub-stream preview and JPEG snapshot fallback when channel 1 is unavailable.
 
 ### WebRTC / WHEP on TIMPS
 

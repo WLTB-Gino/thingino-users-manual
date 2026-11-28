@@ -26,7 +26,7 @@ Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T
 
 ## Kernel lines
 
-Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
+Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
 
 See [thingino.com](https://thingino.com) for the full list of supported cameras.
 
@@ -392,6 +392,12 @@ Thingino supports VPN solutions for remote access:
 
 On Realtek USB WiFi drivers (8188/8189/8192/8733/8812 families), disabling roaming in your build config is honored: layer-2 roaming is not compiled in for these builds, and roaming clients that hop between APs behave predictably.
 
+## Ethernet / Wired Uplink
+
+On cameras with a wired Ethernet port (or both wired and wireless uplinks), the network stack now prefers the wired interface whenever its link is up, and falls back to WiFi automatically when no wired uplink is present. Every wired interface is checked, not just `eth0`, so USB adapters and extra NICs behave the same. When a wired link exists but carries no actual uplink, the wireless connection is kept instead of being dropped.
+
+**Static DNS:** setting DNS servers with the `static_dns` network option adds those servers only to interfaces in static-IP mode. DHCP-managed interfaces keep their automatically learned DNS servers.
+
 ---
 
 <- [Previous: Web UI](03-web-ui.md) | [Next: Streaming and Video](05-streaming.md) ->
@@ -431,7 +437,11 @@ mpv rtsp://thingino:thingino@192.168.1.10:554/ch0 \
 
 When available, WebRTC provides ultra-low-latency live view in the Web UI. The camera's streaming daemon handles WebRTC negotiation automatically.
 
-On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked.
+On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked. Zoom is rejected when the current crop window is zero (e.g. right after boot) instead of silently producing a broken view.
+
+### The fMP4 Preview Player
+
+The default browser preview plays an fMP4 (fragmented MP4) stream pulled continuously from the camera. Recent builds fixed a preview freeze: the player previously lost sync when the encoder restarted mid-stream (a jump in timestamps) and all buffered frames piled up until the video visibly froze. The player now follows real time across such jumps and only reconnects when the stream actually stops. If you still see a freeze on an older build, reloading the page re-syncs the player; the same fix protects sub-stream preview and JPEG snapshot fallback when channel 1 is unavailable.
 
 ### WebRTC / WHEP on TIMPS
 
@@ -1330,6 +1340,8 @@ Changes to configuration files persist across reboots. The overlay partition is 
 
 Thingino automatically receives timezone from DHCP Option 101 and NTP server from DHCP Option 42. DHCP can deliver timezone names with underscores, and the camera maps underscores to spaces so the zone resolves instead of falling back to UTC.
 
+**Apply on save:** changes to the NTP server and remote syslog settings in the Web UI now take effect immediately on Save -- no reboot required. The UI also reports when a service restart fails, and it compares the effective running settings so you can tell whether a Save actually applied.
+
 ---
 
 <- [Previous: PTZ (Pan-Tilt-Zoom)](10-ptz.md) | [Next: Firmware Updates](12-firmware-updates.md) ->
@@ -1363,6 +1375,8 @@ sysupgrade http://example.com/firmware.bin
 sysupgrade supports selective partition flashing and config backup/restore alongside full upgrades; a full upgrade still resets the environment.
 
 **Reliability behavior:** during flashing, sysupgrade takes over the hardware watchdog (instead of just disarming it) to ensure the camera reboots cleanly even if flashing stalls, and keeps `dd` output quiet for cleaner logs. The reboot sequence after flashing runs from a tmpfs copy of busybox, so the flash and reboot do not depend on a rootfs being unmounted underneath them.
+
+**Sensor mismatch protection:** before flashing anything, sysupgrade compares the image's target sensor against the sensor actually detected on the camera and refuses the upgrade on a mismatch. This protects against flashing, say, an SC2336 image onto an SC2337P camera -- the flash would brick the video pipeline and force a rescue over SD card or serial.
 
 **Partition layout:** the flash loop writes each running MTD device the image bytes at the same absolute offsets (32K blocks, with a byte-addressing fallback), so the image is copied byte-for-byte regardless of how the image itself is partitioned. The virtual `upgrade` partition is skipped, since it overlaps kernel/rootfs/extras. When upgrading, sysupgrade copies the partition layout from `/proc/cmdline` into the U-Boot environment if the environment has no `mtdparts` variable (for example after an env reset or a full-chip flash), and `flash-ota` (`make ota-upgrade`) falls back to reading the layout from `/proc/cmdline` -- what the running system actually booted with. If an older build aborts with "ERROR: cannot read current mtdparts", update to a current build or seed the variable manually (`fw_setenv mtdparts '<layout from /proc/cmdline, without the mtdparts= prefix>'`) and re-run.
 
