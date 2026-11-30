@@ -2,10 +2,13 @@
 
 | File | Purpose |
 |------|---------|
-| `/etc/thingino.json` | Main configuration (network, system, services) |
+| `/etc/thingino.json` | Image configuration (set at build/flash time: camera profile, defaults) |
+| `/etc/thingino.user.json` | Your runtime changes (`jct set`, Web UI saves) -- this file wins on conflicts |
 | `/etc/prudynt.json` | Prudynt streamer config (streams, OSD, video) |
 | `/etc/rc.local` | Custom startup commands |
 | `/etc/init.d/S*` | Init scripts |
+
+Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`.
 
 ## JCT (JSON Configuration Tool)
 

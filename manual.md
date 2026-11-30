@@ -139,6 +139,7 @@ Factory reset is safe on current builds:
 
 - `firstboot -e` clears provisioning keys only instead of erasing the whole U-Boot environment. (Erasing the env would make U-Boot boot its built-in defaults, including `bootcmd=bootp`, and lose the `mtdparts` that sysupgrade wrote, so the next boot could no longer load the kernel.)
 - The Web UI's factory-reset page wipes the overlay via `firstboot -e` instead of erasing `/dev/mtd2`, which is actually the config backup partition -- a web-triggered reset does not destroy your settings backup.
+- Factory reset also erases the config backup tarball (`firstboot -e` clears the backup along with the provisioning keys, and its help text documents this). A reset gives you a genuinely clean start -- it cannot be undone by the auto-restore script bringing the old settings back.
 
 ## Shell Access
 
@@ -1283,10 +1284,13 @@ Flip changes are picked up when the motor daemon reloads its config (`S59motor r
 
 | File | Purpose |
 |------|---------|
-| `/etc/thingino.json` | Main configuration (network, system, services) |
+| `/etc/thingino.json` | Image configuration (set at build/flash time: camera profile, defaults) |
+| `/etc/thingino.user.json` | Your runtime changes (`jct set`, Web UI saves) -- this file wins on conflicts |
 | `/etc/prudynt.json` | Prudynt streamer config (streams, OSD, video) |
 | `/etc/rc.local` | Custom startup commands |
 | `/etc/init.d/S*` | Init scripts |
+
+Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`.
 
 ## JCT (JSON Configuration Tool)
 
@@ -1386,7 +1390,7 @@ sysupgrade supports selective partition flashing and config backup/restore along
 
 **RAM:** a full-image OTA needs only the firmware size plus about 2 MB of headroom in free `/tmp` (RAM), so it works on low-RAM cameras (64 MB and less) with a storage card mounted.
 
-**Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed.
+**Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed. (A factory reset wipes the backup tarball too, so a reset is a clean start -- see [First Boot](02-first-boot.md#factory-reset).)
 
 The default backup list includes `/etc/thingino.json`, TIMPS streamer settings (`/etc/timps.conf`), and ONVIF settings (`/etc/onvif.json`); the backup list is the same on master and ciao, and on ciao the camera **name and raptor.conf** (`/etc/raptor.conf`) are preserved across a full upgrade alongside the rest. See `/etc/cfg-backup.list` for the full list and the "You can add more paths" section at the bottom for adding your own.
 

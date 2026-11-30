@@ -70,6 +70,7 @@ Factory reset is safe on current builds:
 
 - `firstboot -e` clears provisioning keys only instead of erasing the whole U-Boot environment. (Erasing the env would make U-Boot boot its built-in defaults, including `bootcmd=bootp`, and lose the `mtdparts` that sysupgrade wrote, so the next boot could no longer load the kernel.)
 - The Web UI's factory-reset page wipes the overlay via `firstboot -e` instead of erasing `/dev/mtd2`, which is actually the config backup partition -- a web-triggered reset does not destroy your settings backup.
+- Factory reset also erases the config backup tarball (`firstboot -e` clears the backup along with the provisioning keys, and its help text documents this). A reset gives you a genuinely clean start -- it cannot be undone by the auto-restore script bringing the old settings back.
 
 ## Shell Access
 
