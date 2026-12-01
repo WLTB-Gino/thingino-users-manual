@@ -8,7 +8,7 @@
 | `/etc/rc.local` | Custom startup commands |
 | `/etc/init.d/S*` | Init scripts |
 
-Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`.
+Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`. Cameras upgraded from a pre-split build migrate automatically: at boot the existing runtime overrides are moved from the old single file into `/etc/thingino.user.json`, so nothing is lost and no manual step is needed.
 
 ## JCT (JSON Configuration Tool)
 

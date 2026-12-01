@@ -60,6 +60,8 @@ On the master branch the send2 notification scripts live in a standalone `thingi
 - Raptor ships a live motion->send2 bridge (`raptor-motion` + `S32raptor-motion`), so motion alerts work with Raptor, not just Prudynt
 - Settings live in `/etc/send2.json` as before
 
+**Motion clips coexist with the continuous recorder (ciao):** with the SD-card recorder armed, motion-triggered clips no longer collide with it. An event landing while a recorder segment is in flight is skipped cleanly instead of producing an empty or failed clip, stale recorder flags are cleared instead of silently blocking later clips, and when the storage mount (SD card or NFS) is the only enabled consumer, motion clips are recorded straight to it. On older builds, arming the continuous recorder could break motion clips until a reboot.
+
 ## Audio Alerts (Speaker)
 
 Cameras with a built-in speaker can play audio alerts when motion is detected. Configure this from the Web UI under **Motion Guard**:

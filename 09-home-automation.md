@@ -98,6 +98,8 @@ Motion publish script: `/usr/sbin/send2mqtt`
 
 **Encrypted brokers (MQTTS, port 8883):** TLS uses the OS certificate store (`--tls-use-os-certs`), so brokers with valid certificates -- a Let's Encrypt-secured Home Assistant broker, for example -- connect without extra setup.
 
+If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability within about a minute -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot.
+
 ## Apple HomeKit (rhkd)
 
 Current builds include an optional native HomeKit camera daemon (`thingino-rhkd`, selected via the package menu when the raptor streamer is in use). With it enabled, the camera is added to Apple's Home app directly -- no Homebridge, no HAP-NodeJS, no bridge device:

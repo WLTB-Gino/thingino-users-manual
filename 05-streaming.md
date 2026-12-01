@@ -35,6 +35,21 @@ When available, WebRTC provides ultra-low-latency live view in the Web UI. The c
 
 On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked. Zoom is rejected when the current crop window is zero (e.g. right after boot) instead of silently producing a broken view.
 
+### Remote live view via WebTorrent (Raptor)
+
+Raptor builds add a **WebTorrent sharing** page in the Streamer section. It exposes the live view through public WebTorrent trackers -- no port forwarding needed: enable it, optionally pin a share key so the link survives streamer restarts, and send the generated share link to a viewer. The viewer page (thingino's hosted one by default, configurable to self-hosted) connects to your camera peer-to-peer, with a WebSocket tracker and a STUN server handling introductions and NAT traversal. Turning sharing off -- or running a build where the streamer lacks WebTorrent support -- hides the page again. Remember the feed is distributed through public trackers: treat the share link as public while sharing is enabled, and use a fresh share key to lock out old links.
+
+### WebRTC signaling backend (Raptor)
+
+The WebRTC page signals the camera's `rwd` daemon through a WHIP proxy, which targets rwd's loopback HTTP endpoint (port 8554) by default. If you firewall rwd to loopback only, or run rwd on a separate device, point the proxy at it -- HTTPS only:
+
+```sh
+raptorctl config set webrtc whip_backend 'https://192.168.1.10:8554'
+service restart raptor
+```
+
+The value is validated (https scheme, host and optional port only -- no path, query, or embedded credentials); an unset or invalid value falls back to the loopback default.
+
 ### The fMP4 Preview Player
 
 The default browser preview plays an fMP4 (fragmented MP4) stream pulled continuously from the camera. Recent builds fixed a preview freeze: the player previously lost sync when the encoder restarted mid-stream (a jump in timestamps) and all buffered frames piled up until the video visibly froze. The player now follows real time across such jumps and only reconnects when the stream actually stops. If you still see a freeze on an older build, reloading the page re-syncs the player; the same fix protects sub-stream preview and JPEG snapshot fallback when channel 1 is unavailable.

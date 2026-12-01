@@ -22,7 +22,7 @@ The **open-isp** package is also integrated in master and ciao builds -- a compl
 
 ## SoC Support
 
-Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T33, T40, T41). The first T32 camera profile is the Cinnado D1 T32LQ; experimental builds now also exist for T33 boards (November 2026, OpenIMP-based). Treat both as test-quality. Groundwork for **SigmaStar** support is merged (Infinity6e/SSC30KQ first, the Infinity6C family added November 2026), but no usable SigmaStar camera builds exist yet. New profiles continue to land: the TP-Link Tapo C200 gained a T31L variant and the Noorio T110 (T41NQ) and Noorio T120 (T41NQ, 8MP GC8613 sensor, USB Wi-Fi) joined in November 2026. The Noorio T110 has since been promoted out of experimental status into the standard release builds, and the Tapo C210 profile now drives its motor GPIOs high at boot so the motors behave correctly from power-on instead of only after the motor service initializes.
+Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T33, T40, T41). The first T32 camera profile is the Cinnado D1 T32LQ; experimental builds now also exist for T33 boards (November 2026, OpenIMP-based). Treat both as test-quality. Board, SoC and kernel support for **SigmaStar** is fully merged (Infinity6e/SSC30KQ first; the Infinity6C family and its device trees completed December 2026), but there are no SigmaStar camera profiles yet, so no usable SigmaStar camera builds exist. New profiles continue to land: the TP-Link Tapo C200 gained a T31L variant and the Noorio T110 (T41NQ) and Noorio T120 (T41NQ, 8MP GC8613 sensor, USB Wi-Fi) joined in November 2026. The Noorio T110 has since been promoted out of experimental status into the standard release builds, and the Tapo C210 profile now drives its motor GPIOs high at boot so the motors behave correctly from power-on instead of only after the motor service initializes.
 
 ## Kernel lines
 
@@ -439,6 +439,21 @@ mpv rtsp://thingino:thingino@192.168.1.10:554/ch0 \
 When available, WebRTC provides ultra-low-latency live view in the Web UI. The camera's streaming daemon handles WebRTC negotiation automatically.
 
 On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked. Zoom is rejected when the current crop window is zero (e.g. right after boot) instead of silently producing a broken view.
+
+### Remote live view via WebTorrent (Raptor)
+
+Raptor builds add a **WebTorrent sharing** page in the Streamer section. It exposes the live view through public WebTorrent trackers -- no port forwarding needed: enable it, optionally pin a share key so the link survives streamer restarts, and send the generated share link to a viewer. The viewer page (thingino's hosted one by default, configurable to self-hosted) connects to your camera peer-to-peer, with a WebSocket tracker and a STUN server handling introductions and NAT traversal. Turning sharing off -- or running a build where the streamer lacks WebTorrent support -- hides the page again. Remember the feed is distributed through public trackers: treat the share link as public while sharing is enabled, and use a fresh share key to lock out old links.
+
+### WebRTC signaling backend (Raptor)
+
+The WebRTC page signals the camera's `rwd` daemon through a WHIP proxy, which targets rwd's loopback HTTP endpoint (port 8554) by default. If you firewall rwd to loopback only, or run rwd on a separate device, point the proxy at it -- HTTPS only:
+
+```sh
+raptorctl config set webrtc whip_backend 'https://192.168.1.10:8554'
+service restart raptor
+```
+
+The value is validated (https scheme, host and optional port only -- no path, query, or embedded credentials); an unset or invalid value falls back to the loopback default.
 
 ### The fMP4 Preview Player
 
@@ -1059,6 +1074,8 @@ On the master branch the send2 notification scripts live in a standalone `thingi
 - Raptor ships a live motion->send2 bridge (`raptor-motion` + `S32raptor-motion`), so motion alerts work with Raptor, not just Prudynt
 - Settings live in `/etc/send2.json` as before
 
+**Motion clips coexist with the continuous recorder (ciao):** with the SD-card recorder armed, motion-triggered clips no longer collide with it. An event landing while a recorder segment is in flight is skipped cleanly instead of producing an empty or failed clip, stale recorder flags are cleared instead of silently blocking later clips, and when the storage mount (SD card or NFS) is the only enabled consumer, motion clips are recorded straight to it. On older builds, arming the continuous recorder could break motion clips until a reboot.
+
 ## Audio Alerts (Speaker)
 
 Cameras with a built-in speaker can play audio alerts when motion is detected. Configure this from the Web UI under **Motion Guard**:
@@ -1173,6 +1190,8 @@ Thingino includes `mosquitto_pub` and `mosquitto_sub` clients. Configure broker 
 Motion publish script: `/usr/sbin/send2mqtt`
 
 **Encrypted brokers (MQTTS, port 8883):** TLS uses the OS certificate store (`--tls-use-os-certs`), so brokers with valid certificates -- a Let's Encrypt-secured Home Assistant broker, for example -- connect without extra setup.
+
+If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability within about a minute -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot.
 
 ## Apple HomeKit (rhkd)
 
@@ -1290,7 +1309,7 @@ Flip changes are picked up when the motor daemon reloads its config (`S59motor r
 | `/etc/rc.local` | Custom startup commands |
 | `/etc/init.d/S*` | Init scripts |
 
-Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`.
+Current builds split the main config into two layers: the image config ships in `/etc/thingino.json`, and anything you change at runtime (Web UI saves, `jct`/`jsonctl set`) is written to `/etc/thingino.user.json`, which is applied over the image config on boot. Practical effect: firmware upgrades can refresh the shipped defaults in `/etc/thingino.json` without touching your personal overrides in `/etc/thingino.user.json`. Cameras upgraded from a pre-split build migrate automatically: at boot the existing runtime overrides are moved from the old single file into `/etc/thingino.user.json`, so nothing is lost and no manual step is needed.
 
 ## JCT (JSON Configuration Tool)
 
