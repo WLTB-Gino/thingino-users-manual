@@ -15,7 +15,7 @@ The camera runs this script once on boot, configures WiFi, then deletes it.
 
 During provisioning, the setup portal pre-scans for WiFi networks before bringing up its own access point, so the network list you see is a real scan of your environment (not a stale cache). If the scan times out, the portal falls back to a manual SSID entry.
 
-If the camera never broadcasts its setup hotspot on first boot, a stale `wpa_supplicant.conf` may be the culprit: on mt7601u cameras the portal's AP settings can end up in the persistent WiFi config, so the camera skips provisioning entirely. Re-flash or factory-reset to get the portal back.
+If the camera never broadcasts its setup hotspot on first boot, a stale `wpa_supplicant.conf` may be the culprit: on mt7601u cameras the portal's AP settings can end up in the persistent WiFi config, so the camera skips provisioning entirely. Re-flash or factory-reset to get the portal back. On cameras whose Wi-Fi module needs a boot-hold (power enable) before the driver loads, current builds also keep the module powered through the start-up sequence so the radio comes up reliably -- a camera that once showed up without Wi-Fi after a power cycle gets fixed by flashing a current build.
 
 ## Accessing the Camera
 

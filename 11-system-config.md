@@ -64,6 +64,10 @@ Thingino automatically receives timezone from DHCP Option 101 and NTP server fro
 
 **Apply on save:** changes to the NTP server and remote syslog settings in the Web UI now take effect immediately on Save -- no reboot required. The UI also reports when a service restart fails, and it compares the effective running settings so you can tell whether a Save actually applied.
 
+## Sysupgrade Config Backup
+
+The `sysupgrade` full-upgrade config backup (see [Firmware Updates](12-firmware-updates.md#config-backup)) now also snapshots two more settings files on master builds: `/etc/wpa_supplicant.conf` (your saved Wi-Fi credentials) and `/etc/onvif.archive.tar.gz` (the ONVIF profiles archive). Run `cfg-backup restore` after the reboot to put them back, or let the automatic `S37cfg-autorestore` first-boot restore handle it.
+
 ---
 
 <- [Previous: PTZ (Pan-Tilt-Zoom)](10-ptz.md) | [Next: Firmware Updates](12-firmware-updates.md) ->
