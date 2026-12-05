@@ -189,11 +189,12 @@ convert logo-100x30-alpha.png -depth 8 bgra:logo.bgra
 
 ## TIMPS (Alternative Streamer)
 
-TIMPS (Tiny IMP Streamer) is a lightweight streamer available as an alternative to Prudynt/Raptor. Since 1.13.0 the boot script no longer runs `timpsd --check-libs` as a separate preflight step: the daemon runs the same libimp check itself and exits with the same codes (lines under `LIBIMP` in syslog). Init scripts that follow it start about two seconds sooner. Notable streaming behavior:
+TIMPS (Tiny IMP Streamer) is a lightweight streamer available as an alternative to Prudynt/Raptor. Since 1.13.0 the boot script no longer runs `timpsd --check-libs` as a separate preflight step: the daemon runs the same libimp check itself and exits with the same codes (lines under `LIBIMP` in syslog). Init scripts that follow it start about two seconds sooner. Since 1.13.3 the pipeline start itself is quicker: httpd and RTSP no longer wait for a 500 ms latch kick at the end of the start, and `image.hflip`/`image.vflip` are set once per start instead of twice -- the first `/snapshot.jpg` arrives roughly 0.7 s sooner on T20-class boards. The earliest frame is darker than before (auto exposure ramps from sensor start), so a well-exposed picture arrives no sooner than it did. Notable streaming behavior:
 
 - A dropped P-frame triggers an instant keyframe recovery request across all transports -- RTSP, SRT, WebRTC and fMP4 -- instead of leaving a smeared picture until the next natural keyframe.
 - RTSP-over-UDP clients that reconnect from a new source port (NAT rebinding) keep receiving video without a client restart.
 - A/V lip-sync survives delivery gaps on the MP4/preview path and the SD recorder: the video timeline re-anchors to true media time after a client stall.
+- On T23 the configured `image.hflip`/`image.vflip` are re-applied after every channel start (1.13.3): earlier builds could come up un-mirrored because a later channel's start overwrote the flip about 30 ms after it was set.
 - Camera profiles apply their per-camera `timps.conf` defaults automatically, so a profile-tuned camera needs no manual streamer config.
 - TIMPS installs its own Web UI plugin (preview page, motor controls).
 

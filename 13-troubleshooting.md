@@ -48,6 +48,8 @@ A purple, pink or magenta cast almost always means the IR-cut filter and the ISP
 
 3. **Sensor driver misconfigured (mirrored AND mis-coloured).** A picture that is both flipped and tinted is a sensor-driver problem, not a settings problem -- wrong flip/Bayer handling at sensor probe. Update the firmware; if it persists, the camera profile needs a driver fix, not configuration.
 
+4. **Flip configured but the picture starts un-mirrored (T23, TIMPS).** If `image.hflip`/`image.vflip` are set, colours are normal, yet the picture sometimes comes up mirrored anyway after a restart, that was a streamer bug fixed in timps 1.13.3 -- a channel starting about 30 ms later reverted the flip. Requires a current build; afterwards the flip applies on every start.
+
 ## WiFi Won't Connect
 
 - Check reason codes in the log (see [Networking](04-networking.md))
