@@ -776,6 +776,7 @@ Format as FAT32 for best compatibility. Note that ext4 support is **not enabled 
 
 - Use a 2GB--8GB card for best compatibility. Some 16GB and 32GB cards may not be recognized in U-Boot's 1-bit MMC mode, particularly on T23N cameras.
 - Card detected but never shows up as `/dev/mmcblk0`? Builds that advertise only a narrow 3.2--3.4 V microSD/SDIO voltage window on T31 cameras let some cards fail voltage negotiation during enumeration, so the card never appears. Firmware advertising the full 2.7--3.6 V range initializes these cards normally. If a card works in other devices but never mounts on a T31 camera, update the firmware first.
+- **T20 card hangs and I/O errors:** current builds changed how the T20's second SD controller handles interrupts and switched small card transfers to programmed I/O -- fixes for hangs and unreliable transfers on that platform. If your T20 camera's card was never detected or spewed I/O errors on an older build, retest with a current image before blaming the card.
 
 ### SD Card on T40/T41 (XBurst2)
 
@@ -886,9 +887,11 @@ A "day" verdict must hold: a check decides "day" only once the reading has staye
 
 Dawns stay calm: after a colour look the engine only re-checks while the reading is actually near the day boundary, and the overnight watchdog limit is 18 hours, so long winter nights do not end with a spurious check before dawn. In dim conditions (scenes darker than about 1.1× the night-side reference), the darker-scene timer also resets instead of counting toward a switch, which stops the camera flapping between modes on slow fades through the hysteresis zone -- the classic slow-dawn loop.
 
-Two implementation notes: timed switches and IR-probe commands (`daynight.switch_cmd`, `daynight.irprobe_cmd`) are launched with `vfork()`, so they still run on boards under memory pressure; and on T20 cameras the routine `isp_info` fallback is logged at INFO, so the Web UI health tile does not flag healthy day/night as errors. On T21 cameras running the vendor ISP driver, day/night reads exposure from the IMP library instead of the `isp_path` proc file, which that driver corrupts on read.
+Two implementation notes: timed switches and IR-probe commands (`daynight.switch_cmd`, `daynight.irprobe_cmd`) are launched with `vfork()`, so they still run on boards under memory pressure; and on T20 cameras the routine `isp_info` fallback is logged at INFO, so the Web UI health tile does not flag healthy day/night as errors. On T20/T21/T31 cameras the day/night switch is now applied in a single hardware call at startup (image flip orientation included), instead of re-driving the day/night state separately at every start -- mode changes apply cleanly without a stale first frame. On T21 cameras running the vendor ISP driver, day/night reads exposure from the IMP library instead of the `isp_path` proc file, which that driver corrupts on read.
 
 One more edge case is fixed: a camera could previously stay stuck in night mode with its lamps on when a dark look's auto-exposure reading was at the sensor's limit -- that look learned nothing, so the next look (the one that actually saw daylight) also judged nothing. Railed dark readings now learn the brightness bar like any other look, so a lamp-lit night ends normally within a minute or so. Seen in the wild on T10 boards with the vendor AE engine; if your camera never left night mode despite obvious daylight, update to a current build.
+
+Two recent refinements to the dark-look engine: after a brightness jump triggers an early dark look, a configurable hold time (`daynight.jump_hold_s`) keeps the raw brightness pinned at its last good reading for a while, so a flickery light source cannot immediately buy another look pair once the raw reading returns; and a jump look is skipped entirely once the raw reading is already back to normal -- fewer pointless lamp-on/lamp-off cycles around intermittent lights.
 
 The Web UI Day/Night page offers an Idle-Dark card for an optional extra-dark idle night mode (off by default).
 
@@ -1522,6 +1525,10 @@ A purple, pink or magenta cast almost always means the IR-cut filter and the ISP
 ## WebRTC 400 Bad Request (Firefox)
 
 Set `media.gmp-gmpopenh264.enabled` to `true` in Firefox `about:config`.
+
+## WebRTC Audio Drops Out Periodically
+
+If WebRTC audio periodically goes silent for a few seconds while the picture keeps playing, the link is too slow to carry everything: audio is skipped when the connection falls behind instead of queued, so no seconds-old backlog plays later. Improve the link (signal strength, channel congestion) to restore it. The video path degrades more gracefully and hides the same problem.
 
 ## Settings Won't Save in Web UI
 

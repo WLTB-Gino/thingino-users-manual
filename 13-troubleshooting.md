@@ -70,6 +70,10 @@ A purple, pink or magenta cast almost always means the IR-cut filter and the ISP
 
 Set `media.gmp-gmpopenh264.enabled` to `true` in Firefox `about:config`.
 
+## WebRTC Audio Drops Out Periodically
+
+If WebRTC audio periodically goes silent for a few seconds while the picture keeps playing, the link is too slow to carry everything: audio is skipped when the connection falls behind instead of queued, so no seconds-old backlog plays later. Improve the link (signal strength, channel congestion) to restore it. The video path degrades more gracefully and hides the same problem.
+
 ## Settings Won't Save in Web UI
 
 On stable (Prudynt) builds, the Web UI talks directly to the streamer API on port 8080 using an API key at `/etc/thingino-api.key`. If settings fail to load or save:

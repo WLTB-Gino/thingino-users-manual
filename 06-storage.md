@@ -8,6 +8,7 @@ Format as FAT32 for best compatibility. Note that ext4 support is **not enabled 
 
 - Use a 2GB--8GB card for best compatibility. Some 16GB and 32GB cards may not be recognized in U-Boot's 1-bit MMC mode, particularly on T23N cameras.
 - Card detected but never shows up as `/dev/mmcblk0`? Builds that advertise only a narrow 3.2--3.4 V microSD/SDIO voltage window on T31 cameras let some cards fail voltage negotiation during enumeration, so the card never appears. Firmware advertising the full 2.7--3.6 V range initializes these cards normally. If a card works in other devices but never mounts on a T31 camera, update the firmware first.
+- **T20 card hangs and I/O errors:** current builds changed how the T20's second SD controller handles interrupts and switched small card transfers to programmed I/O -- fixes for hangs and unreliable transfers on that platform. If your T20 camera's card was never detected or spewed I/O errors on an older build, retest with a current image before blaming the card.
 
 ### SD Card on T40/T41 (XBurst2)
 
