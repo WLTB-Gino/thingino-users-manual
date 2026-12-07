@@ -24,6 +24,8 @@ sysupgrade http://example.com/firmware.bin
 
 **Which branch you get:** `sysupgrade -f` pulls from the branch your camera's build tracks. A ciao (stable) camera pulls ciao firmware and stays on stable. Master-branch builds publish to their own dated release tags (`master-YYYY-MM-DD`) instead of the generic `latest` tag, so a master camera pulls master firmware and stable cameras are never served a master build.
 
+**Switching branches:** `sysupgrade -f -t BRANCH` upgrades into the branch you name (`sysupgrade -f -t ciao` moves a master camera to stable, `-t master` moves a stable camera to the master nightlies). This rewrites the branch the camera tracks, so every later `sysupgrade -f` pulls from the new branch until you switch again.
+
 sysupgrade supports selective partition flashing and config backup/restore alongside full upgrades; a full upgrade still resets the environment.
 
 **Reliability behavior:** during flashing, sysupgrade takes over the hardware watchdog (instead of just disarming it) to ensure the camera reboots cleanly even if flashing stalls, and keeps `dd` output quiet for cleaner logs. The reboot sequence after flashing runs from a tmpfs copy of busybox, so the flash and reboot do not depend on a rootfs being unmounted underneath them.

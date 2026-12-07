@@ -600,10 +600,11 @@ TIMPS (Tiny IMP Streamer) is a lightweight streamer available as an alternative 
 - RTSP-over-UDP clients that reconnect from a new source port (NAT rebinding) keep receiving video without a client restart.
 - A/V lip-sync survives delivery gaps on the MP4/preview path and the SD recorder: the video timeline re-anchors to true media time after a client stall.
 - On T23 the configured `image.hflip`/`image.vflip` are re-applied after every channel start (1.13.3): earlier builds could come up un-mirrored because a later channel's start overwrote the flip about 30 ms after it was set.
+- On T30, flip and running mode are likewise set once per start (1.13.5) instead of repeatedly, so flips and scene-mode changes apply cleanly without a stale first frame.
+- On T32/T33, OSD text and logos render correctly with transparency (1.13.5): older builds drew opaque black boxes behind them.
+- On T32/T33 in direct mode, stream 0 now shows overlays and privacy masks (1.13.5) -- they were missing entirely on older builds.
 - Camera profiles apply their per-camera `timps.conf` defaults automatically, so a profile-tuned camera needs no manual streamer config.
 - TIMPS installs its own Web UI plugin (preview page, motor controls).
-
-When using TIMPS, these features are available:
 
 ### Live Control API
 
@@ -887,7 +888,7 @@ A "day" verdict must hold: a check decides "day" only once the reading has staye
 
 Dawns stay calm: after a colour look the engine only re-checks while the reading is actually near the day boundary, and the overnight watchdog limit is 18 hours, so long winter nights do not end with a spurious check before dawn. In dim conditions (scenes darker than about 1.1× the night-side reference), the darker-scene timer also resets instead of counting toward a switch, which stops the camera flapping between modes on slow fades through the hysteresis zone -- the classic slow-dawn loop.
 
-Two implementation notes: timed switches and IR-probe commands (`daynight.switch_cmd`, `daynight.irprobe_cmd`) are launched with `vfork()`, so they still run on boards under memory pressure; and on T20 cameras the routine `isp_info` fallback is logged at INFO, so the Web UI health tile does not flag healthy day/night as errors. On T20/T21/T31 cameras the day/night switch is now applied in a single hardware call at startup (image flip orientation included), instead of re-driving the day/night state separately at every start -- mode changes apply cleanly without a stale first frame. On T21 cameras running the vendor ISP driver, day/night reads exposure from the IMP library instead of the `isp_path` proc file, which that driver corrupts on read.
+Two implementation notes: timed switches and IR-probe commands (`daynight.switch_cmd`, `daynight.irprobe_cmd`) are launched with `vfork()`, so they still run on boards under memory pressure; and on T20 cameras the routine `isp_info` fallback is logged at INFO, so the Web UI health tile does not flag healthy day/night as errors. On T20/T21/T31 cameras the day/night switch is now applied in a single hardware call at startup (image flip orientation included), instead of re-driving the day/night state separately at every start -- mode changes apply cleanly without a stale first frame. On T21 cameras running the vendor ISP driver, day/night reads exposure from the IMP library instead of the `isp_path` proc file, which that driver corrupts on read. And daynightd now skips the `MAX SENSOR digital gain` line in the isp-m0 ISP output instead of reporting it, so setups whose ISP prints that line no longer show a standing day/night warning on the Web UI health tile.
 
 One more edge case is fixed: a camera could previously stay stuck in night mode with its lamps on when a dark look's auto-exposure reading was at the sensor's limit -- that look learned nothing, so the next look (the one that actually saw daylight) also judged nothing. Railed dark readings now learn the brightness bar like any other look, so a lamp-lit night ends normally within a minute or so. Seen in the wild on T10 boards with the vendor AE engine; if your camera never left night mode despite obvious daylight, update to a current build.
 
@@ -1403,6 +1404,8 @@ sysupgrade http://example.com/firmware.bin
 
 **Which branch you get:** `sysupgrade -f` pulls from the branch your camera's build tracks. A ciao (stable) camera pulls ciao firmware and stays on stable. Master-branch builds publish to their own dated release tags (`master-YYYY-MM-DD`) instead of the generic `latest` tag, so a master camera pulls master firmware and stable cameras are never served a master build.
 
+**Switching branches:** `sysupgrade -f -t BRANCH` upgrades into the branch you name (`sysupgrade -f -t ciao` moves a master camera to stable, `-t master` moves a stable camera to the master nightlies). This rewrites the branch the camera tracks, so every later `sysupgrade -f` pulls from the new branch until you switch again.
+
 sysupgrade supports selective partition flashing and config backup/restore alongside full upgrades; a full upgrade still resets the environment.
 
 **Reliability behavior:** during flashing, sysupgrade takes over the hardware watchdog (instead of just disarming it) to ensure the camera reboots cleanly even if flashing stalls, and keeps `dd` output quiet for cleaner logs. The reboot sequence after flashing runs from a tmpfs copy of busybox, so the flash and reboot do not depend on a rootfs being unmounted underneath them.
@@ -1492,6 +1495,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 
 **Wyze Cam v4 sensor never detected / no video:** on some v4 units the OS04D10 sensor receives its 24 MHz master clock at too weak a GPIO drive strength, the sensor never answers on I2C, and the boot fails with "sensor undetect" -- no image. The camera profile raises the clock pin's drive strength via the device tree, and affected units detect and stream on first boot. If your v4 shows no video with a sensor-probe error in the log, update to a current build.
 
+**SC5336 (T41) broken image after an update:** the SC5336 driver on T41 boards reads the sensor's chip revision as streaming starts; a read taken too early could return the wrong revision and start the sensor with the wrong settings (odd or broken picture). The driver now reads the revision with deterministic timing on every boot. If your SC5336 T41 camera misbehaved after a firmware update, flash a current build.
+
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 
 ## Purple / Pink / Tinted Picture
@@ -1529,6 +1534,10 @@ Set `media.gmp-gmpopenh264.enabled` to `true` in Firefox `about:config`.
 ## WebRTC Audio Drops Out Periodically
 
 If WebRTC audio periodically goes silent for a few seconds while the picture keeps playing, the link is too slow to carry everything: audio is skipped when the connection falls behind instead of queued, so no seconds-old backlog plays later. Improve the link (signal strength, channel congestion) to restore it. The video path degrades more gracefully and hides the same problem.
+
+## No Audio At All on a TIMPS Camera
+
+The vendor audio driver creates the `/dev/dsp` device node before the hardware is actually registered, so on some boards (seen on T30) audio input failed right after a fast boot -- the camera came up completely mute with no error pointing at the cause. The streamer now retries for a second after the node appears, so audio comes up normally (fixed in TIMPS 1.13.5). If a TIMPS camera boots up without audio, update to a current build.
 
 ## Settings Won't Save in Web UI
 

@@ -195,10 +195,11 @@ TIMPS (Tiny IMP Streamer) is a lightweight streamer available as an alternative 
 - RTSP-over-UDP clients that reconnect from a new source port (NAT rebinding) keep receiving video without a client restart.
 - A/V lip-sync survives delivery gaps on the MP4/preview path and the SD recorder: the video timeline re-anchors to true media time after a client stall.
 - On T23 the configured `image.hflip`/`image.vflip` are re-applied after every channel start (1.13.3): earlier builds could come up un-mirrored because a later channel's start overwrote the flip about 30 ms after it was set.
+- On T30, flip and running mode are likewise set once per start (1.13.5) instead of repeatedly, so flips and scene-mode changes apply cleanly without a stale first frame.
+- On T32/T33, OSD text and logos render correctly with transparency (1.13.5): older builds drew opaque black boxes behind them.
+- On T32/T33 in direct mode, stream 0 now shows overlays and privacy masks (1.13.5) -- they were missing entirely on older builds.
 - Camera profiles apply their per-camera `timps.conf` defaults automatically, so a profile-tuned camera needs no manual streamer config.
 - TIMPS installs its own Web UI plugin (preview page, motor controls).
-
-When using TIMPS, these features are available:
 
 ### Live Control API
 

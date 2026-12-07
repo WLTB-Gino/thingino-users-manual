@@ -36,6 +36,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 
 **Wyze Cam v4 sensor never detected / no video:** on some v4 units the OS04D10 sensor receives its 24 MHz master clock at too weak a GPIO drive strength, the sensor never answers on I2C, and the boot fails with "sensor undetect" -- no image. The camera profile raises the clock pin's drive strength via the device tree, and affected units detect and stream on first boot. If your v4 shows no video with a sensor-probe error in the log, update to a current build.
 
+**SC5336 (T41) broken image after an update:** the SC5336 driver on T41 boards reads the sensor's chip revision as streaming starts; a read taken too early could return the wrong revision and start the sensor with the wrong settings (odd or broken picture). The driver now reads the revision with deterministic timing on every boot. If your SC5336 T41 camera misbehaved after a firmware update, flash a current build.
+
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 
 ## Purple / Pink / Tinted Picture
@@ -73,6 +75,10 @@ Set `media.gmp-gmpopenh264.enabled` to `true` in Firefox `about:config`.
 ## WebRTC Audio Drops Out Periodically
 
 If WebRTC audio periodically goes silent for a few seconds while the picture keeps playing, the link is too slow to carry everything: audio is skipped when the connection falls behind instead of queued, so no seconds-old backlog plays later. Improve the link (signal strength, channel congestion) to restore it. The video path degrades more gracefully and hides the same problem.
+
+## No Audio At All on a TIMPS Camera
+
+The vendor audio driver creates the `/dev/dsp` device node before the hardware is actually registered, so on some boards (seen on T30) audio input failed right after a fast boot -- the camera came up completely mute with no error pointing at the cause. The streamer now retries for a second after the node appears, so audio comes up normally (fixed in TIMPS 1.13.5). If a TIMPS camera boots up without audio, update to a current build.
 
 ## Settings Won't Save in Web UI
 
