@@ -38,6 +38,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 
 **SC5336 (T41) broken image after an update:** the SC5336 driver on T41 boards reads the sensor's chip revision as streaming starts; a read taken too early could return the wrong revision and start the sensor with the wrong settings (odd or broken picture). The driver now reads the revision with deterministic timing on every boot. If your SC5336 T41 camera misbehaved after a firmware update, flash a current build.
 
+**T30: stream fails to start (ciao builds):** on T30 boards the video encoder used to be created through a 1-second retry loop; when the first stream channel starts late -- typically after the memory pool has fragmented over a long uptime -- encoder creation could keep failing and the camera produced no stream until a reboot. Current ciao builds create the encoder directly in the channel-creation call, so a late start succeeds. If your T30 camera intermittently shows no stream, update to a current build.
+
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 
 ## Purple / Pink / Tinted Picture

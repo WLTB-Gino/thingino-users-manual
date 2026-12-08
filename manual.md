@@ -974,6 +974,10 @@ curl -X POST http://127.0.0.1:8880/control -d '{"sensor.fps":15,"persist":false}
 
 The ISP retimes the sensor without interrupting the streamer (tested 25 <-> 15 fps live on a T30). Add `"persist":false` so hook runs do not rewrite `/etc/timps.conf` on every switch.
 
+## Auto-Exposure Gain Limits
+
+The night-time auto-exposure ceiling (maximum sensor gain) is read from the sensor driver's gain table. Two GalaxyCore drivers advertised a wrong ceiling: the GC8613 on T41 boards and the GC1084 on T31 builds (kernel 4.4) did not use the real top row of their gain tables, so night-time auto-exposure could stop boosting too early or apply gain outside the table. Current builds read the true maximum on both sensors. If night shots from a GC8613 or GC1084 camera look darker than the hardware should allow, update to a current build.
+
 ## IR-CUT Filter
 
 The IR-CUT filter blocks infrared light during the day for accurate colors and removes it at night to allow IR illumination. GPIO pins are configured under `gpio.ircut` in `/etc/thingino.json`.
@@ -1420,7 +1424,7 @@ sysupgrade supports selective partition flashing and config backup/restore along
 
 **RAM:** a full-image OTA needs only the firmware size plus about 2 MB of headroom in free `/tmp` (RAM), so it works on low-RAM cameras (64 MB and less) with a storage card mounted.
 
-**Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed. (A factory reset wipes the backup tarball too, so a reset is a clean start -- see [First Boot](02-first-boot.md#factory-reset).)
+**Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Boards without a `backup` partition are told so plainly -- the upgrade prints "no backup partition on this board, config is not saved" and continues instead of announcing a backup it cannot write, and a manual `cfg-backup write` reports the missing partition the same way. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed. (A factory reset wipes the backup tarball too, so a reset is a clean start -- see [First Boot](02-first-boot.md#factory-reset).)
 
 The default backup list includes `/etc/thingino.json`, TIMPS streamer settings (`/etc/timps.conf`), and ONVIF settings (`/etc/onvif.json`); current master builds also add your Wi-Fi credentials (`/etc/wpa_supplicant.conf`) and the ONVIF profiles archive (`/etc/onvif.archive.tar.gz`). The backup list is the same on master and ciao, and on ciao the camera **name and raptor.conf** (`/etc/raptor.conf`) are preserved across a full upgrade alongside the rest. See `/etc/cfg-backup.list` for the full list and the "You can add more paths" section at the bottom for adding your own.
 
@@ -1496,6 +1500,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 **Wyze Cam v4 sensor never detected / no video:** on some v4 units the OS04D10 sensor receives its 24 MHz master clock at too weak a GPIO drive strength, the sensor never answers on I2C, and the boot fails with "sensor undetect" -- no image. The camera profile raises the clock pin's drive strength via the device tree, and affected units detect and stream on first boot. If your v4 shows no video with a sensor-probe error in the log, update to a current build.
 
 **SC5336 (T41) broken image after an update:** the SC5336 driver on T41 boards reads the sensor's chip revision as streaming starts; a read taken too early could return the wrong revision and start the sensor with the wrong settings (odd or broken picture). The driver now reads the revision with deterministic timing on every boot. If your SC5336 T41 camera misbehaved after a firmware update, flash a current build.
+
+**T30: stream fails to start (ciao builds):** on T30 boards the video encoder used to be created through a 1-second retry loop; when the first stream channel starts late -- typically after the memory pool has fragmented over a long uptime -- encoder creation could keep failing and the camera produced no stream until a reboot. Current ciao builds create the encoder directly in the channel-creation call, so a late start succeeds. If your T30 camera intermittently shows no stream, update to a current build.
 
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 
