@@ -15,6 +15,8 @@ wlan reset
 
 A reboot is required after changing WiFi credentials.
 
+Multiple saved networks are supported and tried automatically: if a connection attempt on one network fails, current builds move on to the next saved network or start a fresh scan instead of stalling on the failed one.
+
 For security, the network page never shows the stored WiFi password: the field is always blank and the password is never sent back to the browser. Leave the field empty to keep the current password; type a new one only when you want to change it.
 
 ### Pre-configuring WiFi via SD Card

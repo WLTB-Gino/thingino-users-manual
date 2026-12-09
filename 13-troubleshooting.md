@@ -68,6 +68,8 @@ A purple, pink or magenta cast almost always means the IR-cut filter and the ISP
 
 **aic8800 cameras dropping off WiFi (periodic blackouts):** builds from 27 November 2026 onward load the driver with power-save and U-APSD disabled (`ps_on=N uapsd_queues=0`), which stops the radio from dozing mid-conversation and getting kicked by the access point. On older builds the pattern is: camera vanishes from the network for minutes at a time, recovers on its own or after a power cycle, with no errors in the camera log. Update to a current build.
 
+**Camera stays disconnected after one network fails to join (multiple saved networks):** with more than one enabled network in the WiFi configuration, an old wpa_supplicant bug could leave the camera offline after a failed join attempt: the automatic retry picked the same access point again and then stopped, never trying the other saved network or starting a fresh scan. Typical symptom: a camera with two or more stored networks goes offline after one bad attempt (for example while an access point was rebooting) and never comes back on its own. Fixed in current builds; update if you hit this pattern.
+
 **First-boot stuck at "Running pre-portal WiFi scan":** during provisioning the camera scans for networks before starting its setup hotspot. A wedged WiFi driver could hang that scan indefinitely -- the camera sits at "Running pre-portal WiFi scan" for ten minutes, never broadcasts the setup AP, and gives no login prompt. Current builds hard-bound the scan to a few seconds. On an older build: power-cycle the camera (a retry usually gets past it), then flash a current build for a permanent fix.
 
 ## WebRTC 400 Bad Request (Firefox)
