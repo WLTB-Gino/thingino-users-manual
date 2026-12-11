@@ -138,6 +138,8 @@ Covers the U-Boot phase only; kernel messages still need a serial console or Lin
 
 `reboot` can hang forever on older builds: the kernel shutdown path disarms the hardware watchdog, so when shutdown or the low-level restart routine stalls, nothing resets the SoC and the camera sits there until power-cycled. Current builds keep the watchdog armed across shutdown as a fallback -- a wedged reboot self-resets after the configured watchdog timeout. If your camera hangs on `reboot`, power-cycle it and update the firmware.
 
+A second, nastier hang from the same era: rebooting while the flash filesystem is still erasing blocks in the background can leave the boot ROM unable to load U-Boot at all -- the camera then needs a full power cycle before it responds. Current builds stop the flash garbage-collection threads and wait for them to reach a safe point before signalling the reboot, so flash writes have finished before the reset hits. Verified on a Wyze Cam v3, where a reboot right after writing and deleting several megabytes on the overlay used to hang roughly one reboot in five; builds with the fix show zero hangs in twenty. If your camera ever failed to come back after a `reboot -f` following heavy SD/overlay writes, a current build fixes it.
+
 ## Copying Files via SCP
 
 Thingino uses Dropbear SSH, which does **not** support SFTP. Always use the `-O` flag with OpenSSH 9.0+:

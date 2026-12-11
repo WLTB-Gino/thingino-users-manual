@@ -442,9 +442,11 @@ When available, WebRTC provides ultra-low-latency live view in the Web UI. The c
 
 On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom-in is applied in place; zoom-out may restart the streamer out-of-process (WebRTC buffers cannot grow in place), and the page reloads afterwards so the session reconnects at the new resolution. The buttons only appear when the running streamer supports zoom, and the currently applied level is marked. Zoom is rejected when the current crop window is zero (e.g. right after boot) instead of silently producing a broken view.
 
-### Remote live view via WebTorrent (Raptor)
+### Remote live view via WebTorrent (Raptor and TIMPS 1.14+)
 
-Raptor builds add a **WebTorrent sharing** page in the Streamer section. It exposes the live view through public WebTorrent trackers -- no port forwarding needed: enable it, optionally pin a share key so the link survives streamer restarts, and send the generated share link to a viewer. The viewer page (thingino's hosted one by default, configurable to self-hosted) connects to your camera peer-to-peer, with a WebSocket tracker and a STUN server handling introductions and NAT traversal. Turning sharing off -- or running a build where the streamer lacks WebTorrent support -- hides the page again. Remember the feed is distributed through public trackers: treat the share link as public while sharing is enabled, and use a fresh share key to lock out old links.
+Raptor builds add a **WebTorrent sharing** page in the Streamer section. TIMPS builds add the same since v1.14.0: a share button in the live view header (with a sharing badge while active) and a share-link card on the preview page. Both expose the live view through public WebTorrent trackers -- no port forwarding needed: enable it, optionally pin a share key so the link survives streamer restarts (TIMPS: use the rotate action for a fresh key), and send the generated share link to a viewer. The viewer page (thingino's hosted viewer.thingino.com by default) connects to your camera peer-to-peer, with a WebSocket tracker and a STUN server handling introductions and NAT traversal, and the media flows directly camera-to-browser over WebRTC. The share links are wire-compatible between raptor and TIMPS. Turning sharing off -- or running a build where the streamer lacks WebTorrent support -- hides the page again.
+
+Limits worth knowing (both streamers): the share link **is** the access control -- there is no separate login -- and the feed is distributed through public trackers, so treat the link as public while sharing is enabled and rotate the share key to lock out old links. No TURN relay fallback (views fail where a direct connection cannot be punched), IPv4 only, H.264 video with G.711 audio (TIMPS offers Opus in builds with Opus streaming compiled in). The feature is a build option, off by default on both streamers (`USE_WEBTORRENT` in raptor terms, `BR2_PACKAGE_TIMPS_WEBTORRENT` on TIMPS builds), and additionally gated at runtime by `webtorrent.enabled` (TIMPS, default 0). TIMPS requires the CA certificate bundle on the camera for the `wss://` tracker connections. Tested states differ: TIMPS has been verified camera-to-browser on the same network, not yet from a mobile network.
 
 ### WebRTC signaling backend (Raptor)
 
@@ -477,7 +479,7 @@ A standalone test page ships with the TIMPS source (`scripts/whep-test.html`).
 Deliberate limitations, worth knowing before you try it:
 
 - **LAN/VPN only** -- one host candidate, no STUN/TURN, no NAT traversal, no IPv6
-- **H.264 video only** (the `webrtc.channel` stream) plus **G.711 audio** (PCMU/PCMA) only when the camera actually encodes G.711 -- on AAC cameras, enable the second audio encode with `audio.codec2` (below). No Opus, AAC or H.265 over WebRTC; no transcoding
+- **H.264 video only** (the `webrtc.channel` stream) plus **G.711 audio** (PCMU/PCMA) only when the camera actually encodes G.711 -- on AAC cameras, enable the second audio encode with `audio.codec2` (below). No Opus, AAC or H.265 over WHEP; no transcoding. (Remote share-link viewers are the exception: their answers take the static G.711 payload types 0/8 like raptor's, and an Opus-enabled build falls back to Opus when the camera has no G.711 source. The status audio line reports the codec actually in use; STUN failures surface as error 605.)
 - **No NACK/retransmission, FEC, or congestion control** -- a LAN live-view path, not a loss-recovery one
 - **Firefox usually will not decode it** (the answer's `profile-level-id` comes from the live SPS, which defaults to High profile); Chrome/Chromium is the tested target
 - **At most 4 concurrent sessions** -- a 5th offer gets `503`, and stalled sessions are reclaimed after 30 seconds
@@ -959,6 +961,7 @@ Everything is live except the IR-CUT wiring and `enabled` (re-pinning a live irc
 - `night_gain` / `night_luma` -- ISP total gain and luma limits for entering night mode.
 - `day_gain_pct` / `probe_gain_pct` -- day-exit and IR-probe arm points as a percentage of the night baseline.
 - `probe_holdoff_sec` / `probe_recheck_sec` -- LED-probe pacing (`probe_recheck_sec` > 0 forces a probe on that cadence even with no brightness dip).
+- `ir_levels` / `ir_step_gain` -- for a **PWM-driven IR bank**: the brightness ladder as ascending percentages of the PWM period (for example `10,20,40,70,100`) and the IR-lit gain (default 16000) above which the camera steps to the next level. Unset, the whole bank runs at its single level (`pwm_irled_level`). A bank counts as PWM when `gpio.ir850` in thingino.json has a `pwm_channel` and no pin, or raptor.conf sets `pwm_irled`. These keys are also available to camera profiles as build-time settings, so an image can ship a calibrated ladder.
 - `hysteresis_sec` -- seconds a candidate mode must hold before a switch commits.
 - `poll_interval_ms`, `pulse_ms`, `night_fps` -- polling cadence, IR-CUT coil pulse width, and night-mode frame rate.
 
@@ -1202,7 +1205,7 @@ Motion publish script: `/usr/sbin/send2mqtt`
 
 **Encrypted brokers (MQTTS, port 8883):** TLS uses the OS certificate store (`--tls-use-os-certs`), so brokers with valid certificates -- a Let's Encrypt-secured Home Assistant broker, for example -- connect without extra setup.
 
-If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability within about a minute -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot.
+If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability automatically -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot. The re-assert cadence is tunable: set `availability_interval` (default 60 seconds, minimum 60) in the Web UI's HA timing section or with `jct` -- the check runs once per state poll, so the effective cadence lands on a multiple of `state_interval` (roughly every 60-90 seconds with the defaults).
 
 ## Apple HomeKit (rhkd)
 
@@ -1376,6 +1379,8 @@ Thingino automatically receives timezone from DHCP Option 101 and NTP server fro
 
 **Apply on save:** changes to the NTP server and remote syslog settings in the Web UI now take effect immediately on Save -- no reboot required. The UI also reports when a service restart fails, and it compares the effective running settings so you can tell whether a Save actually applied.
 
+**No NTP? Use the browser clock:** the Settings page's *Synchronize time* button asks the camera's NTP server first and falls back to your browser's clock when NTP cannot be reached. This works on a camera with no network route out (ciao/Prudynt builds from December 2026 on): open the Web UI from a device whose clock is correct and click the button instead of typing a date. AP/portal mode is detected automatically -- on older builds the button only worked in portal mode and failed with "Synchronization failed" on an offline camera otherwise.
+
 ## Sysupgrade Config Backup
 
 The `sysupgrade` full-upgrade config backup (see [Firmware Updates](12-firmware-updates.md#config-backup)) now also snapshots two more settings files on master builds: `/etc/wpa_supplicant.conf` (your saved Wi-Fi credentials) and `/etc/onvif.archive.tar.gz` (the ONVIF profiles archive). Run `cfg-backup restore` after the reboot to put them back, or let the automatic `S37cfg-autorestore` first-boot restore handle it.
@@ -1425,6 +1430,10 @@ sysupgrade supports selective partition flashing and config backup/restore along
 **Rootfs-only flashing:** `sysupgrade -r` flashes only the rootfs partition and requires a current build -- older builds could compute a zero rootfs size and erase the rootfs before aborting, leaving the camera unbootable. A full image (`sysupgrade -f` or a full `.bin`) does not run this code path. Note `make ota-rootfs` flashes without a config backup, so settings reset; prefer `make ota-upgrade IP=<camera>` for rootfs+data flashing from your build host.
 
 **RAM:** a full-image OTA needs only the firmware size plus about 2 MB of headroom in free `/tmp` (RAM), so it works on low-RAM cameras (64 MB and less) with a storage card mounted.
+
+**Staging cleanup:** older builds deleted parts of the writable overlay to "free space" before every OTA upload -- on current kernels this could corrupt directory listings of the running system until the next reboot, and the upload then failed with `scp: /sbin/sysupgrade-stage2: No such file or directory`. Current builds leave the overlay alone and check up front that the staging path is writable, reporting that condition plainly instead of failing mid-upload. If an older camera fails an OTA exactly that way, reboot it once (clears the wedged state) and update.
+
+**SD-staged uploads** (build-host OTA that stages the image on the camera's storage card) are hardened too: the pre-flight check now writes and reads back a real test block -- catching a card that has silently gone read-only before the multi-megabyte upload even starts -- and a failed SD upload is retried once through internal storage. A stale half-written image left on the card by a previous failed attempt is removed before probing. Nothing to configure; if you ever saw an OTA die partway with a full SD card, a current build handles it.
 
 **Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Boards without a `backup` partition are told so plainly -- the upgrade prints "no backup partition on this board, config is not saved" and continues instead of announcing a backup it cannot write, and a manual `cfg-backup write` reports the missing partition the same way. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed. (A factory reset wipes the backup tarball too, so a reset is a clean start -- see [First Boot](02-first-boot.md#factory-reset).)
 
@@ -1602,6 +1611,8 @@ Covers the U-Boot phase only; kernel messages still need a serial console or Lin
 ## Reboot Hangs (older builds)
 
 `reboot` can hang forever on older builds: the kernel shutdown path disarms the hardware watchdog, so when shutdown or the low-level restart routine stalls, nothing resets the SoC and the camera sits there until power-cycled. Current builds keep the watchdog armed across shutdown as a fallback -- a wedged reboot self-resets after the configured watchdog timeout. If your camera hangs on `reboot`, power-cycle it and update the firmware.
+
+A second, nastier hang from the same era: rebooting while the flash filesystem is still erasing blocks in the background can leave the boot ROM unable to load U-Boot at all -- the camera then needs a full power cycle before it responds. Current builds stop the flash garbage-collection threads and wait for them to reach a safe point before signalling the reboot, so flash writes have finished before the reset hits. Verified on a Wyze Cam v3, where a reboot right after writing and deleting several megabytes on the overlay used to hang roughly one reboot in five; builds with the fix show zero hangs in twenty. If your camera ever failed to come back after a `reboot -f` following heavy SD/overlay writes, a current build fixes it.
 
 ## Copying Files via SCP
 

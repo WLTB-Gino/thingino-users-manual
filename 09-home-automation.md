@@ -98,7 +98,7 @@ Motion publish script: `/usr/sbin/send2mqtt`
 
 **Encrypted brokers (MQTTS, port 8883):** TLS uses the OS certificate store (`--tls-use-os-certs`), so brokers with valid certificates -- a Let's Encrypt-secured Home Assistant broker, for example -- connect without extra setup.
 
-If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability within about a minute -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot.
+If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability automatically -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot. The re-assert cadence is tunable: set `availability_interval` (default 60 seconds, minimum 60) in the Web UI's HA timing section or with `jct` -- the check runs once per state poll, so the effective cadence lands on a multiple of `state_interval` (roughly every 60-90 seconds with the defaults).
 
 ## Apple HomeKit (rhkd)
 

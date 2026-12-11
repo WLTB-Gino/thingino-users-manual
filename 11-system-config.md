@@ -64,6 +64,8 @@ Thingino automatically receives timezone from DHCP Option 101 and NTP server fro
 
 **Apply on save:** changes to the NTP server and remote syslog settings in the Web UI now take effect immediately on Save -- no reboot required. The UI also reports when a service restart fails, and it compares the effective running settings so you can tell whether a Save actually applied.
 
+**No NTP? Use the browser clock:** the Settings page's *Synchronize time* button asks the camera's NTP server first and falls back to your browser's clock when NTP cannot be reached. This works on a camera with no network route out (ciao/Prudynt builds from December 2026 on): open the Web UI from a device whose clock is correct and click the button instead of typing a date. AP/portal mode is detected automatically -- on older builds the button only worked in portal mode and failed with "Synchronization failed" on an offline camera otherwise.
+
 ## Sysupgrade Config Backup
 
 The `sysupgrade` full-upgrade config backup (see [Firmware Updates](12-firmware-updates.md#config-backup)) now also snapshots two more settings files on master builds: `/etc/wpa_supplicant.conf` (your saved Wi-Fi credentials) and `/etc/onvif.archive.tar.gz` (the ONVIF profiles archive). Run `cfg-backup restore` after the reboot to put them back, or let the automatic `S37cfg-autorestore` first-boot restore handle it.

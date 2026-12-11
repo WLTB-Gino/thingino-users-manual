@@ -128,6 +128,7 @@ Everything is live except the IR-CUT wiring and `enabled` (re-pinning a live irc
 - `night_gain` / `night_luma` -- ISP total gain and luma limits for entering night mode.
 - `day_gain_pct` / `probe_gain_pct` -- day-exit and IR-probe arm points as a percentage of the night baseline.
 - `probe_holdoff_sec` / `probe_recheck_sec` -- LED-probe pacing (`probe_recheck_sec` > 0 forces a probe on that cadence even with no brightness dip).
+- `ir_levels` / `ir_step_gain` -- for a **PWM-driven IR bank**: the brightness ladder as ascending percentages of the PWM period (for example `10,20,40,70,100`) and the IR-lit gain (default 16000) above which the camera steps to the next level. Unset, the whole bank runs at its single level (`pwm_irled_level`). A bank counts as PWM when `gpio.ir850` in thingino.json has a `pwm_channel` and no pin, or raptor.conf sets `pwm_irled`. These keys are also available to camera profiles as build-time settings, so an image can ship a calibrated ladder.
 - `hysteresis_sec` -- seconds a candidate mode must hold before a switch commits.
 - `poll_interval_ms`, `pulse_ms`, `night_fps` -- polling cadence, IR-CUT coil pulse width, and night-mode frame rate.
 
