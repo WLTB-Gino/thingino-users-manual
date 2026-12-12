@@ -19,6 +19,8 @@ curl -v -X DESCRIBE rtsp://thingino:thingino@192.168.1.10:554/ch1
 ffmpeg -i rtsp://thingino:thingino@192.168.1.10:554/ch1 -map 0 -c copy -f mpegts record.ts
 ```
 
+**Digest authentication (December 2026):** on Raptor development builds the RTSP server supports digest auth per RFC 7616 (`qop=auth`, standard replay protection). This matters for older setups that only implemented the legacy basic scheme or that hard-code a digest realm — if a viewer or NVR stopped authenticating after an update, update its RTSP credentials handling or switch the client to digest.
+
 ### Low-latency playback (mpv)
 
 ```sh

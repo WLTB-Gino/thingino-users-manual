@@ -426,6 +426,8 @@ curl -v -X DESCRIBE rtsp://thingino:thingino@192.168.1.10:554/ch1
 ffmpeg -i rtsp://thingino:thingino@192.168.1.10:554/ch1 -map 0 -c copy -f mpegts record.ts
 ```
 
+**Digest authentication (December 2026):** on Raptor development builds the RTSP server supports digest auth per RFC 7616 (`qop=auth`, standard replay protection). This matters for older setups that only implemented the legacy basic scheme or that hard-code a digest realm — if a viewer or NVR stopped authenticating after an update, update its RTSP credentials handling or switch the client to digest.
+
 ### Low-latency playback (mpv)
 
 ```sh
@@ -1239,6 +1241,8 @@ Note for Synology Surveillance Station: cameras can opt into compatibility shims
 Note for Frigate + PTZ cameras: Frigate reads the camera's PTZ preset **names** from `GetPresets`, so the descriptions you set in the web UI appear in Frigate's preset menu instead of generic `preset_N` labels. Frigate keys its menu by the lowercased name and the preset token is unchanged, so existing `GotoPreset` calls keep working.
 
 Note on picky ONVIF controllers: since late November 2026, thingino's ONVIF service accepts SOAP request bodies that begin with whitespace (for example a newline before the XML envelope). A few NVR and home-automation clients emit exactly that; on older builds their discovery or control requests were rejected outright. If ONVIF discovery silently failed for one specific controller before, update the firmware and try again.
+
+New in December 2026, the ONVIF service also exposes **Recording Search (ONVIF Profile G)**: NVRs that support it (Synology Surveillance Station, for example) can browse and search the camera's own SD-card recordings — timeline, playback, and recorded-video download — through ONVIF alone. The same release adds HTTP digest authentication for event subscriptions: credentials are now required to subscribe, an HTTPS callback address is refused at Subscribe time instead of failing later, ended subscriptions no longer get their IDs reused, and PullMessages only answers for live subscriptions.
 
 ---
 

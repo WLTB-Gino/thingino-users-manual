@@ -133,6 +133,8 @@ Note for Frigate + PTZ cameras: Frigate reads the camera's PTZ preset **names** 
 
 Note on picky ONVIF controllers: since late November 2026, thingino's ONVIF service accepts SOAP request bodies that begin with whitespace (for example a newline before the XML envelope). A few NVR and home-automation clients emit exactly that; on older builds their discovery or control requests were rejected outright. If ONVIF discovery silently failed for one specific controller before, update the firmware and try again.
 
+New in December 2026, the ONVIF service also exposes **Recording Search (ONVIF Profile G)**: NVRs that support it (Synology Surveillance Station, for example) can browse and search the camera's own SD-card recordings — timeline, playback, and recorded-video download — through ONVIF alone. The same release adds HTTP digest authentication for event subscriptions: credentials are now required to subscribe, an HTTPS callback address is refused at Subscribe time instead of failing later, ended subscriptions no longer get their IDs reused, and PullMessages only answers for live subscriptions.
+
 ---
 
 <- [Previous: Motion Detection and Alerts](08-motion-alerts.md) | [Next: PTZ (Pan-Tilt-Zoom)](10-ptz.md) ->
