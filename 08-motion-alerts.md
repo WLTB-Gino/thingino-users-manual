@@ -73,6 +73,10 @@ Cameras with a built-in speaker can play audio alerts when motion is detected. C
 
 The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result.
 
+### Night-Only White Light on Motion
+
+Distinct from the speaker alert: on cameras with white-light LEDs, a motion event at night can trigger a brief white-light flash (colour view, up to two minutes, then back to IR) without changing the camera's day/night mode. This is configured on the Day/Night page, not under Motion Guard -- see [Night Vision](07-night-vision.md#motion-triggered-night-white-light).
+
 ---
 
 <- [Previous: Night Vision and Lighting](07-night-vision.md) | [Next: Home Automation and Integration](09-home-automation.md) ->

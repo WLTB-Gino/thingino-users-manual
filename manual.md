@@ -450,6 +450,8 @@ Raptor builds add a **WebTorrent sharing** page in the Streamer section. TIMPS b
 
 Limits worth knowing (both streamers): the share link **is** the access control -- there is no separate login -- and the feed is distributed through public trackers, so treat the link as public while sharing is enabled and rotate the share key to lock out old links. No TURN relay fallback (views fail where a direct connection cannot be punched), IPv4 only, H.264 video with G.711 audio (TIMPS offers Opus in builds with Opus streaming compiled in). The feature is a build option, off by default on both streamers (`USE_WEBTORRENT` in raptor terms, `BR2_PACKAGE_TIMPS_WEBTORRENT` on TIMPS builds), and additionally gated at runtime by `webtorrent.enabled` (TIMPS, default 0). TIMPS requires the CA certificate bundle on the camera for the `wss://` tracker connections. Tested states differ: TIMPS has been verified camera-to-browser on the same network, not yet from a mobile network.
 
+A recent refinement (TIMPS): the live view header now shows the signaling connection status next to the share button, so you can see at a glance whether the session is connected, connecting, or waiting on the tracker. The viewer chat also supports sharing a snapshot, and file transfer between the camera and the viewer page.
+
 ### WebRTC signaling backend (Raptor)
 
 The WebRTC page signals the camera's `rwd` daemon through a WHIP proxy, which targets rwd's loopback HTTP endpoint (port 8554) by default. If you firewall rwd to loopback only, or run rwd on a separate device, point the proxy at it -- HTTPS only:
@@ -902,6 +904,18 @@ Two recent refinements to the dark-look engine: after a brightness jump triggers
 
 The Web UI Day/Night page offers an Idle-Dark card for an optional extra-dark idle night mode (off by default).
 
+### Motion-Triggered Night White Light
+
+Cameras with white-light LEDs can light up briefly when motion is detected at night, instead of switching the whole camera to day mode. Enable it on the Web UI Day/Night page (a card labeled **Motion White Light**), or via `jct`:
+
+```sh
+jct /etc/thingino.json set nightmotionlight.enabled true
+```
+
+How it behaves: a small daemon watches motion events and, when the camera is currently in night mode, switches the ISP to colour and turns the white LED on for up to two minutes. It then turns the light off and lets the normal day/night logic restore IR mode -- the camera never commits to day mode from a motion event. If the day/night daemon happens to switch modes while the light is active, the motion light stands down and leaves the decision to the daemon.
+
+Use cases: a porch camera that shows visitors in colour without burning full-white all night, or a quick colour look at whatever triggered the alert. Cameras without white LEDs simply never enable the feature.
+
 ### Threshold and Tolerance
 
 - **Night threshold** -- EV log2 value at which the camera switches to night mode (default: `550000`)
@@ -1102,6 +1116,10 @@ Cameras with a built-in speaker can play audio alerts when motion is detected. C
 - **Repeat** -- Number of times to play (0 = forever)
 
 The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result.
+
+### Night-Only White Light on Motion
+
+Distinct from the speaker alert: on cameras with white-light LEDs, a motion event at night can trigger a brief white-light flash (colour view, up to two minutes, then back to IR) without changing the camera's day/night mode. This is configured on the Day/Night page, not under Motion Guard -- see [Night Vision](07-night-vision.md#motion-triggered-night-white-light).
 
 ---
 

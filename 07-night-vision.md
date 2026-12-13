@@ -67,6 +67,18 @@ Two recent refinements to the dark-look engine: after a brightness jump triggers
 
 The Web UI Day/Night page offers an Idle-Dark card for an optional extra-dark idle night mode (off by default).
 
+### Motion-Triggered Night White Light
+
+Cameras with white-light LEDs can light up briefly when motion is detected at night, instead of switching the whole camera to day mode. Enable it on the Web UI Day/Night page (a card labeled **Motion White Light**), or via `jct`:
+
+```sh
+jct /etc/thingino.json set nightmotionlight.enabled true
+```
+
+How it behaves: a small daemon watches motion events and, when the camera is currently in night mode, switches the ISP to colour and turns the white LED on for up to two minutes. It then turns the light off and lets the normal day/night logic restore IR mode -- the camera never commits to day mode from a motion event. If the day/night daemon happens to switch modes while the light is active, the motion light stands down and leaves the decision to the daemon.
+
+Use cases: a porch camera that shows visitors in colour without burning full-white all night, or a quick colour look at whatever triggered the alert. Cameras without white LEDs simply never enable the feature.
+
 ### Threshold and Tolerance
 
 - **Night threshold** -- EV log2 value at which the camera switches to night mode (default: `550000`)

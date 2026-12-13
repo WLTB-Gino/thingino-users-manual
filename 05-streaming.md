@@ -43,6 +43,8 @@ Raptor builds add a **WebTorrent sharing** page in the Streamer section. TIMPS b
 
 Limits worth knowing (both streamers): the share link **is** the access control -- there is no separate login -- and the feed is distributed through public trackers, so treat the link as public while sharing is enabled and rotate the share key to lock out old links. No TURN relay fallback (views fail where a direct connection cannot be punched), IPv4 only, H.264 video with G.711 audio (TIMPS offers Opus in builds with Opus streaming compiled in). The feature is a build option, off by default on both streamers (`USE_WEBTORRENT` in raptor terms, `BR2_PACKAGE_TIMPS_WEBTORRENT` on TIMPS builds), and additionally gated at runtime by `webtorrent.enabled` (TIMPS, default 0). TIMPS requires the CA certificate bundle on the camera for the `wss://` tracker connections. Tested states differ: TIMPS has been verified camera-to-browser on the same network, not yet from a mobile network.
 
+A recent refinement (TIMPS): the live view header now shows the signaling connection status next to the share button, so you can see at a glance whether the session is connected, connecting, or waiting on the tracker. The viewer chat also supports sharing a snapshot, and file transfer between the camera and the viewer page.
+
 ### WebRTC signaling backend (Raptor)
 
 The WebRTC page signals the camera's `rwd` daemon through a WHIP proxy, which targets rwd's loopback HTTP endpoint (port 8554) by default. If you firewall rwd to loopback only, or run rwd on a separate device, point the proxy at it -- HTTPS only:
