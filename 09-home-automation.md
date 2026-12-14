@@ -100,6 +100,8 @@ Motion publish script: `/usr/sbin/send2mqtt`
 
 If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability automatically -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot. The re-assert cadence is tunable: set `availability_interval` (default 60 seconds, minimum 60) in the Web UI's HA timing section or with `jct` -- the check runs once per state poll, so the effective cadence lands on a multiple of `state_interval` (roughly every 60-90 seconds with the defaults).
 
+When the integration is stopped (or the camera shuts down), it now publishes a clean `offline` status before exiting: any stray discovery or state publishers are reaped first, the offline is sent reliably (QoS 1, matching the retained will), and `online` is never re-asserted after the stop begins. A short window where the broker is unreachable can still leave a stale retained message behind; after an outage, restarting the integration or waiting for the next periodic state publish clears it.
+
 ## Apple HomeKit (rhkd)
 
 Current builds include an optional native HomeKit camera daemon (`thingino-rhkd`, selected via the package menu when the raptor streamer is in use). With it enabled, the camera is added to Apple's Home app directly -- no Homebridge, no HAP-NodeJS, no bridge device:

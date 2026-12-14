@@ -42,7 +42,7 @@ Thingino includes an optional **thingino-snmpd** package (mini-snmpd 2.0) for ne
 
 Some cameras ship with eFuse secure boot locked: Wyze Cam V4, Wyze Doorbell V2, Wyze Cam Pan 3/4, and select Galayou, Xiaomi, and Camsoy models. Thingino `master` builds patch the U-Boot SPL at build time (the `secureboop` package) so firmware images boot on these SoCs. Models on T23/T32/T40/T41 need no extra data; T31-based locked models additionally require the vendor RSA modulus extracted from a stock flash dump.
 
-Note: the Wyze Cam Pan v3 profiles moved to the experimental camera group in November 2026 -- the port is not finished, support is not offered for them yet, and they are served only when you select the experimental branch in the image builder. Expect nothing to work until the port completes and the profiles return to the main group.
+Note: the Wyze Cam Pan v3 profiles spent several weeks in the experimental camera group while the port was being finished. As of mid-December 2026 they are hardware-validated and **promoted back to the stable camera group** (#2555): SD-card install works, pan/tilt calibration runs correctly out of the box, and standard stable images are served again.
 
 ## Community
 
@@ -777,7 +777,7 @@ Advanced encoders support custom quantizer and bitrate limits via the streamer c
 
 ## SD Card
 
-SD cards are mounted automatically at `/mnt/mmcblk0p1` in **async** mode, with a global dirty-page writeback bound. Sustained recording does not stall on every write to slow cards, which avoids periodic freezes and UI sluggishness on single-core cameras. Reliability is unaffected: diagnostics and recorder flows sync explicitly. A power cut can lose the last seconds of buffered writes (as with any async removable-media mount), but the filesystem itself is safe.
+SD cards are mounted automatically at `/mnt/mmcblk0p1` in **async** mode, with a global dirty-page writeback bound. Sustained recording does not stall on every write to slow cards, which avoids periodic freezes and UI sluggishness on single-core cameras. Reliability is unaffected: diagnostics and recorder flows sync explicitly. A power cut can lose the last seconds of buffered writes (as with any async removable-media mount), but the filesystem itself is safe. The automounter is also safe to unplug against: it refuses to delete anything while the card is still mounted, so an unmount race can no longer wipe a card's contents, and hot-unplug events are serialized so two handlers cannot mount and clean the same card at once.
 
 Format as FAT32 for best compatibility. Note that ext4 support is **not enabled by default** -- it requires enabling `BR2_PACKAGE_THINGINO_KOPT_EXTFS` in the build config. exFAT is supported via the `exfat-nofuse` kernel module and is the Web UI formatter's default. The exFAT module is preloaded at boot, so hot-inserted exFAT cards mount immediately: the card automounter only tries filesystems already loaded into the kernel. If an exFAT card never appears in `/mnt` on an older build, update the firmware (or format FAT32 as a workaround).
 
@@ -985,7 +985,7 @@ On some boards (Wyze Cam v4 / OS04D10 tested) `ae_luma` is pinned near a constan
 
 ### Night-Mode FPS Reduction
 
-On ciao (Prudynt) builds, night-mode FPS halving is handled directly by Prudynt rather than a separate script. This produces smoother transitions and avoids brief stream interruptions when switching modes.
+On ciao (Prudynt) builds, night-mode FPS halving is handled directly by Prudynt rather than a separate script. This produces smoother transitions and avoids brief stream interruptions when switching modes. Prudynt builds also re-apply your manual image settings after every day/night switch: earlier builds dropped them on the switch (the ISP reloads its day/night tuning and reset brightness, contrast, and the rest to mode defaults until you touched the image page again), so if flipping to night "undoes" your image tweaks, update the firmware.
 
 On TIMPS builds, drive it yourself from the `daynight.switch_cmd` hook with a live FPS change (no restart):
 
@@ -1227,6 +1227,8 @@ Motion publish script: `/usr/sbin/send2mqtt`
 
 If your MQTT broker drops and comes back (a Home Assistant restart, for example), the camera re-asserts its availability automatically -- entities come back on their own instead of staying unavailable until the next discovery cycle (an hour by default) or a reboot. The re-assert cadence is tunable: set `availability_interval` (default 60 seconds, minimum 60) in the Web UI's HA timing section or with `jct` -- the check runs once per state poll, so the effective cadence lands on a multiple of `state_interval` (roughly every 60-90 seconds with the defaults).
 
+When the integration is stopped (or the camera shuts down), it now publishes a clean `offline` status before exiting: any stray discovery or state publishers are reaped first, the offline is sent reliably (QoS 1, matching the retained will), and `online` is never re-asserted after the stop begins. A short window where the broker is unreachable can still leave a stale retained message behind; after an outage, restarting the integration or waiting for the next periodic state publish clears it.
+
 ## Apple HomeKit (rhkd)
 
 Current builds include an optional native HomeKit camera daemon (`thingino-rhkd`, selected via the package menu when the raptor streamer is in use). With it enabled, the camera is added to Apple's Home app directly -- no Homebridge, no HAP-NodeJS, no bridge device:
@@ -1428,6 +1430,8 @@ sysupgrade -f
 ```sh
 sysupgrade /mnt/mmcblk0p1/autoupdate-full.bin
 ```
+
+`sysupgrade -f` also accepts a **local file** as its argument -- handy when the camera has no GitHub access but you can stage the image on its SD card: `sysupgrade -f /mnt/mmcblk0p1/thingino-<profile>.bin` stages the file locally and flashes it as a full upgrade (with config backup if you pass `-B`). A URL after `-f` is rejected -- the full-upgrade path only downloads from GitHub when run without a file; use a bare `sysupgrade <URL>` for a direct URL flash.
 
 **Flashing from a URL:**
 

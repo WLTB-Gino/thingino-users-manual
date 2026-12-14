@@ -148,7 +148,7 @@ On some boards (Wyze Cam v4 / OS04D10 tested) `ae_luma` is pinned near a constan
 
 ### Night-Mode FPS Reduction
 
-On ciao (Prudynt) builds, night-mode FPS halving is handled directly by Prudynt rather than a separate script. This produces smoother transitions and avoids brief stream interruptions when switching modes.
+On ciao (Prudynt) builds, night-mode FPS halving is handled directly by Prudynt rather than a separate script. This produces smoother transitions and avoids brief stream interruptions when switching modes. Prudynt builds also re-apply your manual image settings after every day/night switch: earlier builds dropped them on the switch (the ISP reloads its day/night tuning and reset brightness, contrast, and the rest to mode defaults until you touched the image page again), so if flipping to night "undoes" your image tweaks, update the firmware.
 
 On TIMPS builds, drive it yourself from the `daynight.switch_cmd` hook with a live FPS change (no restart):
 

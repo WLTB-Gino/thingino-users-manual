@@ -16,6 +16,8 @@ sysupgrade -f
 sysupgrade /mnt/mmcblk0p1/autoupdate-full.bin
 ```
 
+`sysupgrade -f` also accepts a **local file** as its argument -- handy when the camera has no GitHub access but you can stage the image on its SD card: `sysupgrade -f /mnt/mmcblk0p1/thingino-<profile>.bin` stages the file locally and flashes it as a full upgrade (with config backup if you pass `-B`). A URL after `-f` is rejected -- the full-upgrade path only downloads from GitHub when run without a file; use a bare `sysupgrade <URL>` for a direct URL flash.
+
 **Flashing from a URL:**
 
 ```sh
