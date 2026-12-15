@@ -2,6 +2,8 @@
 
 On first boot, the camera creates a WiFi access point for provisioning. Connect to it and follow the setup wizard to configure your WiFi credentials and hostname.
 
+Cameras with Bluetooth can also be provisioned over the wire-free **Improv** protocol from ESPHome-based tools (recent builds): the camera advertises over BLE, the phone/laptop app sends it WiFi credentials over a GATT session, and `wlan configure` applies them. The Improv implementation was rewritten in C on the NimBLE stack, so it no longer drags C++ runtime into the image -- smaller builds, and Bluetooth-proxy builds keep working. Verified on ATBM6012BX cameras; requires a build with the Bluetooth package selected.
+
 ### Pre-configuring WiFi Without the Wizard
 
 If you prefer to set up WiFi before the camera even boots, place a `runonce.sh` script on the SD card root:
@@ -14,6 +16,8 @@ wlan configure "YourNetwork" "YourPassword"
 The camera runs this script once on boot, configures WiFi, then deletes it.
 
 During provisioning, the setup portal pre-scans for WiFi networks before bringing up its own access point, so the network list you see is a real scan of your environment (not a stale cache). If the scan times out, the portal falls back to a manual SSID entry.
+
+Wired cameras on recent stable builds also bring the Ethernet interface up while in provisioning mode, and if the wired DHCP lease is slow to arrive, the camera keeps listening for it in the background for about a minute: once a lease lands the portal shuts down and the camera serves its UI over the wire -- you do not need to re-provision over the hotspot just because the lease came late.
 
 If the camera never broadcasts its setup hotspot on first boot, a stale `wpa_supplicant.conf` may be the culprit: on mt7601u cameras the portal's AP settings can end up in the persistent WiFi config, so the camera skips provisioning entirely. Re-flash or factory-reset to get the portal back. On cameras whose Wi-Fi module needs a boot-hold (power enable) before the driver loads, current builds also keep the module powered through the start-up sequence so the radio comes up reliably -- a camera that once showed up without Wi-Fi after a power cycle gets fixed by flashing a current build.
 

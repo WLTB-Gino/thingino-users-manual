@@ -11,6 +11,8 @@ daynight toggle  # Switch to opposite state
 daynight status  # Show current mode
 ```
 
+A locked mode (the **Lock mode** setting on the Day/Night page, or `daynight.force_mode` in the config) now holds until you clear it: earlier builds applied the lock, let the hysteresis run on the same brightness sample, and flipped straight back -- the camera kept flapping between day and night despite the lock. If your locked camera kept switching modes anyway, update the firmware (stable builds carry the fix).
+
 ### Individual Component Commands
 
 You can also control components individually:

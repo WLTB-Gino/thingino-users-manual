@@ -26,7 +26,7 @@ Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T
 
 ## Kernel lines
 
-Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
+Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. On the 7.4 line the OmniVision **OS02N10** sensor now has a proper mainline driver, and the sensor framework gained a dual-sensor shim that can bind a frame-synchronised sensor pair on the T23 (both sensors on V4L2 drivers, each keeping its own image tuning). If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
 
 See [thingino.com](https://thingino.com) for the full list of supported cameras.
 
@@ -43,6 +43,8 @@ Thingino includes an optional **thingino-snmpd** package (mini-snmpd 2.0) for ne
 Some cameras ship with eFuse secure boot locked: Wyze Cam V4, Wyze Doorbell V2, Wyze Cam Pan 3/4, and select Galayou, Xiaomi, and Camsoy models. Thingino `master` builds patch the U-Boot SPL at build time (the `secureboop` package) so firmware images boot on these SoCs. Models on T23/T32/T40/T41 need no extra data; T31-based locked models additionally require the vendor RSA modulus extracted from a stock flash dump.
 
 Note: the Wyze Cam Pan v3 profiles spent several weeks in the experimental camera group while the port was being finished. As of mid-December 2026 they are hardware-validated and **promoted back to the stable camera group** (#2555): SD-card install works, pan/tilt calibration runs correctly out of the box, and standard stable images are served again.
+
+New stable profiles keep landing as well: the Okam QC5 (T23N, OmniVision OS02N10 sensor, AIC8800U WiFi) joined the stable camera group on master builds in December 2026, with experimental variants for the kernel 7.4 line and dual-sensor setups.
 
 ## Community
 
@@ -71,6 +73,8 @@ Two browser-based tools make Thingino more accessible:
 
 On first boot, the camera creates a WiFi access point for provisioning. Connect to it and follow the setup wizard to configure your WiFi credentials and hostname.
 
+Cameras with Bluetooth can also be provisioned over the wire-free **Improv** protocol from ESPHome-based tools (recent builds): the camera advertises over BLE, the phone/laptop app sends it WiFi credentials over a GATT session, and `wlan configure` applies them. The Improv implementation was rewritten in C on the NimBLE stack, so it no longer drags C++ runtime into the image -- smaller builds, and Bluetooth-proxy builds keep working. Verified on ATBM6012BX cameras; requires a build with the Bluetooth package selected.
+
 ### Pre-configuring WiFi Without the Wizard
 
 If you prefer to set up WiFi before the camera even boots, place a `runonce.sh` script on the SD card root:
@@ -83,6 +87,8 @@ wlan configure "YourNetwork" "YourPassword"
 The camera runs this script once on boot, configures WiFi, then deletes it.
 
 During provisioning, the setup portal pre-scans for WiFi networks before bringing up its own access point, so the network list you see is a real scan of your environment (not a stale cache). If the scan times out, the portal falls back to a manual SSID entry.
+
+Wired cameras on recent stable builds also bring the Ethernet interface up while in provisioning mode, and if the wired DHCP lease is slow to arrive, the camera keeps listening for it in the background for about a minute: once a lease lands the portal shuts down and the camera serves its UI over the wire -- you do not need to re-provision over the hotspot just because the lease came late.
 
 If the camera never broadcasts its setup hotspot on first boot, a stale `wpa_supplicant.conf` may be the culprit: on mt7601u cameras the portal's AP settings can end up in the persistent WiFi config, so the camera skips provisioning entirely. Re-flash or factory-reset to get the portal back. On cameras whose Wi-Fi module needs a boot-hold (power enable) before the driver loads, current builds also keep the module powered through the start-up sequence so the radio comes up reliably -- a camera that once showed up without Wi-Fi after a power cycle gets fixed by flashing a current build.
 
@@ -224,6 +230,10 @@ The Timelapse tool is part of the streamer packages instead of a shared Tools pa
 
 On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots.
 
+## Security Notes
+
+All web UI endpoints -- including the raw-frame snapshot, streamer session setup, and service-control CGI scripts under `/var/www/x/` -- require the same login your browser already uses; earlier builds left four of those helper endpoints reachable without authentication. If you expose the camera to untrusted networks, update the firmware: current builds close that gap. On stable builds the ONVIF snapshot URL additionally uses its own scoped key (`/etc/thingino-snapshot.key`) instead of your admin API key, so a leaked snapshot URL cannot open other camera functions.
+
 ## Web UI Plugin Architecture
 
 Thingino's Web UI uses a modular plugin system. Optional packages ship their own configuration pages as plugins that are automatically integrated into the navigation menu at build time. If a package is not installed, its Web UI pages simply don't appear -- no stale menus or dead links.
@@ -323,6 +333,8 @@ Keys: `netwatch.enabled` (default `false`), `netwatch.fail_count` (default `3`),
 ## Ethernet (Wired)
 
 Wired Ethernet is plug-and-play on devices with an Ethernet port. The MAC address is automatically derived from the SoC serial number.
+
+The cable monitor is also plug-and-play: it starts with the interface and notices a cable plugged in (or absent) at any time, including a link that was already down at boot and even when the interface itself failed to come up. On some older builds a camera that booted with no cable attached never started its DHCP client until the interface bounced -- if a wired camera only got its address after a reboot, update the firmware.
 
 ## Time and Timezone
 
@@ -506,6 +518,8 @@ Thingino provides ONVIF Profile S compliance, enabling compatibility with NVRs, 
 - Imaging settings
 
 ONVIF motion events work with UniFi Protect and other NVRs that support third-party ONVIF cameras.
+
+ONVIF discovery is reliable across restarts: earlier builds could leave the discovery service down after a restart because its startup wrapper mistook a just-exited starter process for a still-running daemon. If your NVR stopped seeing the camera in ONVIF discovery until a manual restart, update the firmware (stable builds carry the fix).
 
 ONVIF `GetProfiles` only advertises capabilities the camera actually delivers, so NVRs can add a camera that has audio output disabled.
 
@@ -848,6 +862,8 @@ daynight toggle  # Switch to opposite state
 daynight status  # Show current mode
 ```
 
+A locked mode (the **Lock mode** setting on the Day/Night page, or `daynight.force_mode` in the config) now holds until you clear it: earlier builds applied the lock, let the hysteresis run on the same brightness sample, and flipped straight back -- the camera kept flapping between day and night despite the lock. If your locked camera kept switching modes anyway, update the firmware (stable builds carry the fix).
+
 ### Individual Component Commands
 
 You can also control components individually:
@@ -1104,6 +1120,8 @@ On the master branch the send2 notification scripts live in a standalone `thingi
 - Raptor ships a live motion->send2 bridge (`raptor-motion` + `S32raptor-motion`), so motion alerts work with Raptor, not just Prudynt
 - Settings live in `/etc/send2.json` as before
 
+**Storage path names:** the storage target's device path supports a `%hostname` token, and it now expands at run time even when the config was written by hand or restored from an older image (the Web UI always expanded it on save). Earlier builds created a literal `%hostname` directory under the mount instead of a per-camera folder. If your NFS/SD storage root contains a folder literally named `%hostname`, rename it to the camera's hostname and update the firmware (stable builds carry the fix).
+
 **Motion clips coexist with the continuous recorder (ciao):** with the SD-card recorder armed, motion-triggered clips no longer collide with it. An event landing while a recorder segment is in flight is skipped cleanly instead of producing an empty or failed clip, stale recorder flags are cleared instead of silently blocking later clips, and when the storage mount (SD card or NFS) is the only enabled consumer, motion clips are recorded straight to it. On older builds, arming the continuous recorder could break motion clips until a reboot.
 
 ## Audio Alerts (Speaker)
@@ -1115,7 +1133,7 @@ Cameras with a built-in speaker can play audio alerts when motion is detected. C
 - **Gain** -- Audio gain (0--31)
 - **Repeat** -- Number of times to play (0 = forever)
 
-The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result.
+The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result. On recent builds the test plays exactly the file typed in the **Audio file path** field; earlier builds always played the bundled `chime_1` regardless of what the field held (stable builds carry the fix).
 
 ### Night-Only White Light on Motion
 
@@ -1156,6 +1174,8 @@ jct /etc/thingino.json set ha.enabled true
 | Firmware Update | Update | Runs the supported full-upgrade path (`sysupgrade -f -B`, with a config backup). Requires the camera to be online with GitHub access |
 | PTZ | Buttons | Up/Down/Left/Right/Home |
 | Lamp Socket (Wyze) | Switch | On/off control of a Wyze Lamp Socket's switched outlet, alongside the Floodlight v1 light switch |
+
+About the Firmware Update entity: the update-available state comes from the camera's release check. If the check fails (no GitHub access, for example), the entity reports an unknown state only after a check was actually due and produced no result -- earlier builds flipped it to unknown immediately at boot, which made Home Assistant briefly claim an update was available on healthy cameras. If your HA dashboard flagged every camera at startup, update the firmware (stable builds carry the fix).
 
 The Brightness and Day/Night State entities can be enabled or disabled independently of the gain/daynight entities via their own flags; Brightness is only discovered on cameras running the daynightd daemon.
 

@@ -60,6 +60,8 @@ On the master branch the send2 notification scripts live in a standalone `thingi
 - Raptor ships a live motion->send2 bridge (`raptor-motion` + `S32raptor-motion`), so motion alerts work with Raptor, not just Prudynt
 - Settings live in `/etc/send2.json` as before
 
+**Storage path names:** the storage target's device path supports a `%hostname` token, and it now expands at run time even when the config was written by hand or restored from an older image (the Web UI always expanded it on save). Earlier builds created a literal `%hostname` directory under the mount instead of a per-camera folder. If your NFS/SD storage root contains a folder literally named `%hostname`, rename it to the camera's hostname and update the firmware (stable builds carry the fix).
+
 **Motion clips coexist with the continuous recorder (ciao):** with the SD-card recorder armed, motion-triggered clips no longer collide with it. An event landing while a recorder segment is in flight is skipped cleanly instead of producing an empty or failed clip, stale recorder flags are cleared instead of silently blocking later clips, and when the storage mount (SD card or NFS) is the only enabled consumer, motion clips are recorded straight to it. On older builds, arming the continuous recorder could break motion clips until a reboot.
 
 ## Audio Alerts (Speaker)
@@ -71,7 +73,7 @@ Cameras with a built-in speaker can play audio alerts when motion is detected. C
 - **Gain** -- Audio gain (0--31)
 - **Repeat** -- Number of times to play (0 = forever)
 
-The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result.
+The speaker settings share a save button with motion detection settings. Use the **Test** button to preview the sound without triggering motion; when no speaker file is configured it falls back to the bundled sound and reports the real result. On recent builds the test plays exactly the file typed in the **Audio file path** field; earlier builds always played the bundled `chime_1` regardless of what the field held (stable builds carry the fix).
 
 ### Night-Only White Light on Motion
 

@@ -55,6 +55,10 @@ The Timelapse tool is part of the streamer packages instead of a shared Tools pa
 
 On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots.
 
+## Security Notes
+
+All web UI endpoints -- including the raw-frame snapshot, streamer session setup, and service-control CGI scripts under `/var/www/x/` -- require the same login your browser already uses; earlier builds left four of those helper endpoints reachable without authentication. If you expose the camera to untrusted networks, update the firmware: current builds close that gap. On stable builds the ONVIF snapshot URL additionally uses its own scoped key (`/etc/thingino-snapshot.key`) instead of your admin API key, so a leaked snapshot URL cannot open other camera functions.
+
 ## Web UI Plugin Architecture
 
 Thingino's Web UI uses a modular plugin system. Optional packages ship their own configuration pages as plugins that are automatically integrated into the navigation menu at build time. If a package is not installed, its Web UI pages simply don't appear -- no stale menus or dead links.

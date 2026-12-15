@@ -30,6 +30,8 @@ jct /etc/thingino.json set ha.enabled true
 | PTZ | Buttons | Up/Down/Left/Right/Home |
 | Lamp Socket (Wyze) | Switch | On/off control of a Wyze Lamp Socket's switched outlet, alongside the Floodlight v1 light switch |
 
+About the Firmware Update entity: the update-available state comes from the camera's release check. If the check fails (no GitHub access, for example), the entity reports an unknown state only after a check was actually due and produced no result -- earlier builds flipped it to unknown immediately at boot, which made Home Assistant briefly claim an update was available on healthy cameras. If your HA dashboard flagged every camera at startup, update the firmware (stable builds carry the fix).
+
 The Brightness and Day/Night State entities can be enabled or disabled independently of the gain/daynight entities via their own flags; Brightness is only discovered on cameras running the daynightd daemon.
 
 On Raptor builds the agent adapter reads exposure and gain from Raptor's `rvd` runtime interface, and gain is reported in **dB** with a brightness entity that does not depend on daynightd. On builds that predate these changes the gain entity stays unknown.

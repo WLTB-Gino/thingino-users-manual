@@ -61,6 +61,8 @@ Keys: `netwatch.enabled` (default `false`), `netwatch.fail_count` (default `3`),
 
 Wired Ethernet is plug-and-play on devices with an Ethernet port. The MAC address is automatically derived from the SoC serial number.
 
+The cable monitor is also plug-and-play: it starts with the interface and notices a cable plugged in (or absent) at any time, including a link that was already down at boot and even when the interface itself failed to come up. On some older builds a camera that booted with no cable attached never started its DHCP client until the interface bounced -- if a wired camera only got its address after a reboot, update the firmware.
+
 ## Time and Timezone
 
 **timectl** is the single entry point for clock, timezone, and NTP configuration:

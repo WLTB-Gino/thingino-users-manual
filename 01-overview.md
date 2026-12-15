@@ -26,7 +26,7 @@ Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T
 
 ## Kernel lines
 
-Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
+Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. On the 7.4 line the OmniVision **OS02N10** sensor now has a proper mainline driver, and the sensor framework gained a dual-sensor shim that can bind a frame-synchronised sensor pair on the T23 (both sensors on V4L2 drivers, each keeping its own image tuning). If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
 
 See [thingino.com](https://thingino.com) for the full list of supported cameras.
 
@@ -43,6 +43,8 @@ Thingino includes an optional **thingino-snmpd** package (mini-snmpd 2.0) for ne
 Some cameras ship with eFuse secure boot locked: Wyze Cam V4, Wyze Doorbell V2, Wyze Cam Pan 3/4, and select Galayou, Xiaomi, and Camsoy models. Thingino `master` builds patch the U-Boot SPL at build time (the `secureboop` package) so firmware images boot on these SoCs. Models on T23/T32/T40/T41 need no extra data; T31-based locked models additionally require the vendor RSA modulus extracted from a stock flash dump.
 
 Note: the Wyze Cam Pan v3 profiles spent several weeks in the experimental camera group while the port was being finished. As of mid-December 2026 they are hardware-validated and **promoted back to the stable camera group** (#2555): SD-card install works, pan/tilt calibration runs correctly out of the box, and standard stable images are served again.
+
+New stable profiles keep landing as well: the Okam QC5 (T23N, OmniVision OS02N10 sensor, AIC8800U WiFi) joined the stable camera group on master builds in December 2026, with experimental variants for the kernel 7.4 line and dual-sensor setups.
 
 ## Community
 

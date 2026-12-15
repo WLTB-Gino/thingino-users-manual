@@ -100,6 +100,8 @@ Thingino provides ONVIF Profile S compliance, enabling compatibility with NVRs, 
 
 ONVIF motion events work with UniFi Protect and other NVRs that support third-party ONVIF cameras.
 
+ONVIF discovery is reliable across restarts: earlier builds could leave the discovery service down after a restart because its startup wrapper mistook a just-exited starter process for a still-running daemon. If your NVR stopped seeing the camera in ONVIF discovery until a manual restart, update the firmware (stable builds carry the fix).
+
 ONVIF `GetProfiles` only advertises capabilities the camera actually delivers, so NVRs can add a camera that has audio output disabled.
 
 ONVIF credentials always follow the RTSP username/password: whatever works for `rtsp://` works for ONVIF. Saving a new password in **Settings -> RTSP/ONVIF** updates the credentials for both RTSP and ONVIF. You can also set the password over SSH:
