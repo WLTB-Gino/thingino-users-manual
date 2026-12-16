@@ -91,8 +91,10 @@ Thingino supports USB Ethernet adapters out of the box:
 - **ASIX AX88772** -- Best compatibility (supported in both U-Boot and Linux)
 - **CDC-Ethernet** -- Supported in Linux only
 - **CDC-NCM** -- Modern adapters, higher throughput
+- **Realtek RTL8152/8153** -- Common gigabit adapters (December 2026)
+- **ASIX AX88179/178A** -- USB 3.0 gigabit adapters (December 2026)
 
-Plug in the adapter and it should be recognized automatically.
+Plug in the adapter and it should be recognized automatically. USB-host camera profiles build the Realtek and ASIX gigabit drivers alongside the CDC ones; on kernel 7.4 cameras the drivers load automatically when the adapter is plugged in.
 
 ## USB WiFi Dongles
 

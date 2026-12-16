@@ -70,6 +70,8 @@ KEY_<name> <action> <seconds> <command>
 
 On Wyze doorbells, `KEY_1` ships configured to ring the chime (`doorbell_event button_press`) and play a local doorbell sound. Rules you append run alongside those.
 
+On master builds the doorbell button has a single owner, the `thingino-doorbell` package: it provides the press handling, the indicator LED blink, the Home Assistant `doorbell` sensor event and the local doorbell sound, and chime integrations (like the Wyze wireless chime) plug in as hooks of that package instead of shipping their own copy of the button script. The Wyze Video Doorbell v2 no longer installs the v1's wireless chime package -- its stock firmware only rings a wired chime, and nothing in the v2 talks to the CC1310 radio.
+
 ### Example: webhook on doorbell press
 
 ```sh

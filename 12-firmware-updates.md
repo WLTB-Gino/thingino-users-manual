@@ -50,6 +50,8 @@ sysupgrade supports selective partition flashing and config backup/restore along
 
 The default backup list includes `/etc/thingino.json`, TIMPS streamer settings (`/etc/timps.conf`), and ONVIF settings (`/etc/onvif.json`); current master builds also add your Wi-Fi credentials (`/etc/wpa_supplicant.conf`) and the ONVIF profiles archive (`/etc/onvif.archive.tar.gz`). The backup list is the same on master and ciao, and on ciao the camera **name and raptor.conf** (`/etc/raptor.conf`) are preserved across a full upgrade alongside the rest. See `/etc/cfg-backup.list` for the full list and the "You can add more paths" section at the bottom for adding your own.
 
+**PTZ commands after an upgrade (master):** the ONVIF settings archive carries the camera's PTZ command lines, which means an older copy could override the command set a new firmware expects -- the visible symptom would be a PTZ controller that moves the camera wrongly (or not at all) after the upgrade. Current master builds re-take the PTZ command keys from the firmware's own template at discovery start, so PTZ keeps working across upgrades; other ONVIF settings you changed are still restored from the backup untouched. If PTZ misbehaves after upgrading an older build, update to a current one.
+
 **Config file location:** the camera's config lives at `/etc/thingino.json`. If a script on your build references `/dev/thingino.json`, update to a current build -- configs in `/dev` did not survive a reboot.
 
 ## SD Card Update

@@ -35,6 +35,8 @@ PTZ motor configuration lives in `/etc/thingino.json` under the `motors` key. Al
 
 **Reload without restart** (`motors -R`): asks the running motor daemon to re-read `/etc/thingino.json` so config changes -- direction inversion, flips, sensitivity -- apply live. Prefer `motors -R` over `/etc/init.d/S59motor restart`: a full restart cycles the kernel module (`modprobe -r` / `modprobe`), which has caused kernel panics on live cameras.
 
+**Command-line interface:** on master builds with kernel 7.4 cameras, the `motors` binary is version 2 with a subcommand interface -- `motors goto <x> <y>` (absolute), `motors move <dx> <dy>` (relative), `motors home`, `motors stop`, `motors calibrate`, `motors preset goto <n>`. MQTT examples, Web UI CGI calls and ONVIF use these commands automatically. Vendor-kernel cameras (3.10/4.4) and WebSocket/TIMPS builds keep the previous flag-style CLI (`motors -d g -x 0 -y -100`); if you script the camera from outside the Web UI, check which CLI your build ships with `motors help`.
+
 VCM (Voice Coil Motor) focus control uses the `dw9714-ctrl` script.
 
 ### Motor Direction Inversion

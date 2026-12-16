@@ -26,7 +26,7 @@ Thingino runs on **Ingenic** T-series SoCs (T10, T20, T21, T23, T30, T31, T32, T
 
 ## Kernel lines
 
-Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. On the 7.4 line the OmniVision **OS02N10** sensor now has a proper mainline driver, and the sensor framework gained a dual-sensor shim that can bind a frame-synchronised sensor pair on the T23 (both sensors on V4L2 drivers, each keeping its own image tuning). If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
+Newer master builds carry two kernel lines side by side. Vendor kernels (3.10.14 / 4.4.94) remain the default for existing profiles; the **mainline 7.4** line replaced the experimental 7.1-rc1 in late November 2026 and is opt-in per profile -- the Vanhua Z55 (T31X) is the first camera shipping on it. The 7.4 roster has grown quickly since: the Cinnado D1 T32LQ now has a mainline variant alongside its vendor-kernel profile, the T10L (JXH42) and Wyze Cam v2 gained 7.4 profiles, and T32/T33 mainline enablement landed (still test-quality). Newly added 7.4 profiles include the Jooan W8-U (both sensor variants), the Wyze Cam v3 Pro (NOR), the Vanhua Z66SI (T41NQ), and a green T10 with OV9712; the T41 family has now joined the 7.4 roster, and December 2026 added the Galayou Y4 (T23N) and Wansview W7 (T31L) alongside a Wyze Pan v2 7.4 profile and a Vanhua S62i (T40XP, wired Ethernet) -- the newest additions start in the experimental group and graduate after hardware validation. 7.4 boards get **zram swap** (lzo-rle) enabled by default, which adds usable RAM headroom on small-memory cameras. On the 7.4 line the OmniVision **OS02N10** sensor now has a proper mainline driver, and the sensor framework gained a dual-sensor shim that can bind a frame-synchronised sensor pair on the T23 (both sensors on V4L2 drivers, each keeping its own image tuning). If your build is on a vendor kernel, none of this applies to you; check your kernel with `uname -r`.
 
 See [thingino.com](https://thingino.com) for the full list of supported cameras.
 
@@ -364,8 +364,10 @@ Thingino supports USB Ethernet adapters out of the box:
 - **ASIX AX88772** -- Best compatibility (supported in both U-Boot and Linux)
 - **CDC-Ethernet** -- Supported in Linux only
 - **CDC-NCM** -- Modern adapters, higher throughput
+- **Realtek RTL8152/8153** -- Common gigabit adapters (December 2026)
+- **ASIX AX88179/178A** -- USB 3.0 gigabit adapters (December 2026)
 
-Plug in the adapter and it should be recognized automatically.
+Plug in the adapter and it should be recognized automatically. USB-host camera profiles build the Realtek and ASIX gigabit drivers alongside the CDC ones; on kernel 7.4 cameras the drivers load automatically when the adapter is plugged in.
 
 ## USB WiFi Dongles
 
@@ -460,9 +462,11 @@ On Raptor builds the preview page adds **digital zoom buttons** (1x to 4x). Zoom
 
 Raptor builds add a **WebTorrent sharing** page in the Streamer section. TIMPS builds add the same since v1.14.0: a share button in the live view header (with a sharing badge while active) and a share-link card on the preview page. Both expose the live view through public WebTorrent trackers -- no port forwarding needed: enable it, optionally pin a share key so the link survives streamer restarts (TIMPS: use the rotate action for a fresh key), and send the generated share link to a viewer. The viewer page (thingino's hosted viewer.thingino.com by default) connects to your camera peer-to-peer, with a WebSocket tracker and a STUN server handling introductions and NAT traversal, and the media flows directly camera-to-browser over WebRTC. The share links are wire-compatible between raptor and TIMPS. Turning sharing off -- or running a build where the streamer lacks WebTorrent support -- hides the page again.
 
-Limits worth knowing (both streamers): the share link **is** the access control -- there is no separate login -- and the feed is distributed through public trackers, so treat the link as public while sharing is enabled and rotate the share key to lock out old links. No TURN relay fallback (views fail where a direct connection cannot be punched), IPv4 only, H.264 video with G.711 audio (TIMPS offers Opus in builds with Opus streaming compiled in). The feature is a build option, off by default on both streamers (`USE_WEBTORRENT` in raptor terms, `BR2_PACKAGE_TIMPS_WEBTORRENT` on TIMPS builds), and additionally gated at runtime by `webtorrent.enabled` (TIMPS, default 0). TIMPS requires the CA certificate bundle on the camera for the `wss://` tracker connections. Tested states differ: TIMPS has been verified camera-to-browser on the same network, not yet from a mobile network.
+Limits worth knowing (both streamers): the share link **is** the access control -- there is no separate login -- and the feed is distributed through public trackers, so treat the link as public while sharing is enabled and rotate the share key to lock out old links (and leave talk-back off unless you want the viewer to speak). No TURN relay fallback (views fail where a direct connection cannot be punched), IPv4 only, H.264 video with G.711 audio (TIMPS offers Opus in builds with Opus streaming compiled in). The feature is a build option, off by default on both streamers (`USE_WEBTORRENT` in raptor terms, `BR2_PACKAGE_TIMPS_WEBTORRENT` on TIMPS builds), and additionally gated at runtime by `webtorrent.enabled` (TIMPS, default 0). TIMPS requires the CA certificate bundle on the camera for the `wss://` tracker connections. Tested states differ: TIMPS has been verified camera-to-browser on the same network, not yet from a mobile network.
 
 A recent refinement (TIMPS): the live view header now shows the signaling connection status next to the share button, so you can see at a glance whether the session is connected, connecting, or waiting on the tracker. The viewer chat also supports sharing a snapshot, and file transfer between the camera and the viewer page.
+
+**Talk-back (TIMPS 1.15+):** the preview share panel gains a **Talk-back** switch. When enabled, the Talk button on the viewer page (and the WHEP backchannel) plays through the camera speaker -- anyone holding the share link can speak, so the panel warns before you turn it on. The setting is live and persists like the main sharing switch; it re-enables with sharing after a restart. It requires a build with the audio backchannel, the camera speaker enabled, and `webtorrent.audio = pcmu`; the panel names what is missing when a requirement is absent.
 
 ### WebRTC signaling backend (Raptor)
 
@@ -496,7 +500,7 @@ Deliberate limitations, worth knowing before you try it:
 
 - **LAN/VPN only** -- one host candidate, no STUN/TURN, no NAT traversal, no IPv6
 - **H.264 video only** (the `webrtc.channel` stream) plus **G.711 audio** (PCMU/PCMA) only when the camera actually encodes G.711 -- on AAC cameras, enable the second audio encode with `audio.codec2` (below). No Opus, AAC or H.265 over WHEP; no transcoding. (Remote share-link viewers are the exception: their answers take the static G.711 payload types 0/8 like raptor's, and an Opus-enabled build falls back to Opus when the camera has no G.711 source. The status audio line reports the codec actually in use; STUN failures surface as error 605.)
-- **No NACK/retransmission, FEC, or congestion control** -- a LAN live-view path, not a loss-recovery one
+- **Loss recovery is NACK-only** -- since TIMPS 1.15 each WebRTC session keeps roughly 3 seconds of sent video and resends lost packets when the browser asks for them (generic NACK), with outgoing video paced to smooth the bursts. Still no RTX stream, no FEC, no congestion control -- a LAN live-view path, not an adaptive one
 - **Firefox usually will not decode it** (the answer's `profile-level-id` comes from the live SPS, which defaults to High profile); Chrome/Chromium is the tested target
 - **At most 4 concurrent sessions** -- a 5th offer gets `503`, and stalled sessions are reclaimed after 30 seconds
 
@@ -793,7 +797,7 @@ Advanced encoders support custom quantizer and bitrate limits via the streamer c
 
 SD cards are mounted automatically at `/mnt/mmcblk0p1` in **async** mode, with a global dirty-page writeback bound. Sustained recording does not stall on every write to slow cards, which avoids periodic freezes and UI sluggishness on single-core cameras. Reliability is unaffected: diagnostics and recorder flows sync explicitly. A power cut can lose the last seconds of buffered writes (as with any async removable-media mount), but the filesystem itself is safe. The automounter is also safe to unplug against: it refuses to delete anything while the card is still mounted, so an unmount race can no longer wipe a card's contents, and hot-unplug events are serialized so two handlers cannot mount and clean the same card at once.
 
-Format as FAT32 for best compatibility. Note that ext4 support is **not enabled by default** -- it requires enabling `BR2_PACKAGE_THINGINO_KOPT_EXTFS` in the build config. exFAT is supported via the `exfat-nofuse` kernel module and is the Web UI formatter's default. The exFAT module is preloaded at boot, so hot-inserted exFAT cards mount immediately: the card automounter only tries filesystems already loaded into the kernel. If an exFAT card never appears in `/mnt` on an older build, update the firmware (or format FAT32 as a workaround).
+Format as FAT32 for best compatibility. Note that ext4 support is **not enabled by default** -- it requires enabling `BR2_PACKAGE_THINGINO_KOPT_EXTFS` in the build config. exFAT is supported via the `exfat-nofuse` kernel module; the Web UI formatter now defaults to **FAT32** (December 2026) -- pick exFAT explicitly in the formatter if you prefer it. The exFAT module is preloaded at boot, so hot-inserted exFAT cards mount immediately: the card automounter only tries filesystems already loaded into the kernel. If an exFAT card never appears in `/mnt` on an older build, update the firmware (or format FAT32 as a workaround).
 
 ### SD Card Tips
 
@@ -1027,6 +1031,8 @@ jct /etc/thingino.json set gpio.ircut "50 49"
 
 If both directions of the filter behave swapped (day actuation does what night should), reverse the pin order. Missing `gpio.ircut` entirely leaves the mechanical filter unmoved -- day/night switching then happens in the ISP only and night shots get a color cast under IR.
 
+On some cameras there is no separate IR-CUT GPIO to wire: certain motor-driver boards (the gc6153 motor backend, for example) drive the IR-CUT through the motor chip itself. Current master builds handle this automatically -- when the camera has no direct IR-CUT pins, the day/night daemon drives the IR-CUT through the motor driver, provided that driver advertises the capability. No configuration needed; if day/night switching used to move the picture but never click the filter on such a board, update the firmware.
+
 ### IRCUT Pulse Duration
 
 The `pulse_ms` option controls how long the GPIO pulse lasts when switching the IR-CUT filter. If your camera's IR-CUT filter is unreliable or switches too slowly/fast, adjust this:
@@ -1215,6 +1221,8 @@ KEY_<name> <action> <seconds> <command>
 
 On Wyze doorbells, `KEY_1` ships configured to ring the chime (`doorbell_event button_press`) and play a local doorbell sound. Rules you append run alongside those.
 
+On master builds the doorbell button has a single owner, the `thingino-doorbell` package: it provides the press handling, the indicator LED blink, the Home Assistant `doorbell` sensor event and the local doorbell sound, and chime integrations (like the Wyze wireless chime) plug in as hooks of that package instead of shipping their own copy of the button script. The Wyze Video Doorbell v2 no longer installs the v1's wireless chime package -- its stock firmware only rings a wired chime, and nothing in the v2 talks to the CC1310 radio.
+
 ### Example: webhook on doorbell press
 
 ```sh
@@ -1324,6 +1332,8 @@ Commands: `cameras/<id>/ptz/{up,down,left,right,home}/set`
 PTZ motor configuration lives in `/etc/thingino.json` under the `motors` key. All motor settings -- GPIO pins, step modes, speed, range -- are unified into this single config file. There is no separate `motors.json`.
 
 **Reload without restart** (`motors -R`): asks the running motor daemon to re-read `/etc/thingino.json` so config changes -- direction inversion, flips, sensitivity -- apply live. Prefer `motors -R` over `/etc/init.d/S59motor restart`: a full restart cycles the kernel module (`modprobe -r` / `modprobe`), which has caused kernel panics on live cameras.
+
+**Command-line interface:** on master builds with kernel 7.4 cameras, the `motors` binary is version 2 with a subcommand interface -- `motors goto <x> <y>` (absolute), `motors move <dx> <dy>` (relative), `motors home`, `motors stop`, `motors calibrate`, `motors preset goto <n>`. MQTT examples, Web UI CGI calls and ONVIF use these commands automatically. Vendor-kernel cameras (3.10/4.4) and WebSocket/TIMPS builds keep the previous flag-style CLI (`motors -d g -x 0 -y -100`); if you script the camera from outside the Web UI, check which CLI your build ships with `motors help`.
 
 VCM (Voice Coil Motor) focus control uses the `dw9714-ctrl` script.
 
@@ -1484,6 +1494,8 @@ sysupgrade supports selective partition flashing and config backup/restore along
 **Config backup:** full upgrades snapshot your selected config files to the backup partition *before* flashing and skip that partition during the full-chip flash, so the snapshot survives; the payload is compressed with gzip when available. Boards without a `backup` partition are told so plainly -- the upgrade prints "no backup partition on this board, config is not saved" and continues instead of announcing a backup it cannot write, and a manual `cfg-backup write` reports the missing partition the same way. Run `cfg-backup restore` after the reboot to put the files back, or let the automatic restore handle it: a one-time `S37cfg-autorestore` init script runs at first boot after an upgrade, restores your files if a valid backup snapshot is present, and reboots once into the restored config. On a fresh install (no backup) it quietly removes itself; if the restore fails, it stays and retries on the next boot. The restore runs before the network comes up, but that is fine -- it only touches local files, no network needed. (A factory reset wipes the backup tarball too, so a reset is a clean start -- see [First Boot](02-first-boot.md#factory-reset).)
 
 The default backup list includes `/etc/thingino.json`, TIMPS streamer settings (`/etc/timps.conf`), and ONVIF settings (`/etc/onvif.json`); current master builds also add your Wi-Fi credentials (`/etc/wpa_supplicant.conf`) and the ONVIF profiles archive (`/etc/onvif.archive.tar.gz`). The backup list is the same on master and ciao, and on ciao the camera **name and raptor.conf** (`/etc/raptor.conf`) are preserved across a full upgrade alongside the rest. See `/etc/cfg-backup.list` for the full list and the "You can add more paths" section at the bottom for adding your own.
+
+**PTZ commands after an upgrade (master):** the ONVIF settings archive carries the camera's PTZ command lines, which means an older copy could override the command set a new firmware expects -- the visible symptom would be a PTZ controller that moves the camera wrongly (or not at all) after the upgrade. Current master builds re-take the PTZ command keys from the firmware's own template at discovery start, so PTZ keeps working across upgrades; other ONVIF settings you changed are still restored from the backup untouched. If PTZ misbehaves after upgrading an older build, update to a current one.
 
 **Config file location:** the camera's config lives at `/etc/thingino.json`. If a script on your build references `/dev/thingino.json`, update to a current build -- configs in `/dev` did not survive a reboot.
 

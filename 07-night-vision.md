@@ -176,6 +176,8 @@ jct /etc/thingino.json set gpio.ircut "50 49"
 
 If both directions of the filter behave swapped (day actuation does what night should), reverse the pin order. Missing `gpio.ircut` entirely leaves the mechanical filter unmoved -- day/night switching then happens in the ISP only and night shots get a color cast under IR.
 
+On some cameras there is no separate IR-CUT GPIO to wire: certain motor-driver boards (the gc6153 motor backend, for example) drive the IR-CUT through the motor chip itself. Current master builds handle this automatically -- when the camera has no direct IR-CUT pins, the day/night daemon drives the IR-CUT through the motor driver, provided that driver advertises the capability. No configuration needed; if day/night switching used to move the picture but never click the filter on such a board, update the firmware.
+
 ### IRCUT Pulse Duration
 
 The `pulse_ms` option controls how long the GPIO pulse lasts when switching the IR-CUT filter. If your camera's IR-CUT filter is unreliable or switches too slowly/fast, adjust this:
