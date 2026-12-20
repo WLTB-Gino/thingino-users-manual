@@ -13,6 +13,7 @@
 | **ISP** | Image Signal Processor |
 | **IVS** | Intelligent Video System (hardware motion detection) |
 | **JCT** | JSON Configuration Tool (Thingino CLI) |
+| **Matter** | Smart-home connectivity standard; controllers (Home Assistant, Apple Home, Google Home) discover and control devices locally. Thingino cameras join via the optional `thingino-matter` package (daemon `rmtd`, Services > Matter) |
 | **NVR** | Network Video Recorder |
 | **ONVIF** | Open Network Video Interface Forum (standard) |
 | **OSD** | On-Screen Display |

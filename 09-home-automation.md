@@ -106,6 +106,12 @@ If your MQTT broker drops and comes back (a Home Assistant restart, for example)
 
 When the integration is stopped (or the camera shuts down), it now publishes a clean `offline` status before exiting: any stray discovery or state publishers are reaped first, the offline is sent reliably (QoS 1, matching the retained will), and `online` is never re-asserted after the stop begins. A short window where the broker is unreachable can still leave a stale retained message behind; after an outage, restarting the integration or waiting for the next periodic state publish clears it.
 
+## Matter (rmtd)
+
+Recent master builds can expose the camera to Matter controllers (Home Assistant, Apple Home, Google Home) via the `thingino-matter` package (daemon `rmtd`). It adds a WebRTC live view with Opus audio, snapshots, and motion zones to your Matter hub, in roughly 0.4 MB.
+
+The package is off by default (`BR2_PACKAGE_THINGINO_MATTER=n`), and even when installed the service stays off until you switch it on in **Services > Matter**, or with `rmtd-setup enable` from the shell. When enabled, the camera appears to controllers as a Matter camera device; enable it only on one hub at a time as with any Matter device.
+
 ## Apple HomeKit (rhkd)
 
 Current builds include an optional native HomeKit camera daemon (`thingino-rhkd`, selected via the package menu when the raptor streamer is in use). With it enabled, the camera is added to Apple's Home app directly -- no Homebridge, no HAP-NodeJS, no bridge device:
