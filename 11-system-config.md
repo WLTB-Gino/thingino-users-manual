@@ -48,7 +48,7 @@ Custom kernel parameters belong in drop-in files under `/etc/sysctl.d/` -- any `
 
 ## Hostname
 
-The hostname suffix is derived at boot from the SoC serial number (same function that generates the MAC), and it is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
+The hostname suffix is derived at boot from the SoC serial number, which current builds read from the chip's eFuse ID (printed in hexadecimal by `soc -s`, with the MAC address as salt fallback on a chip that has no ID). Earlier builds joined unrelated fuse words in decimal; if you relied on the old decimal string, note the format changed. The suffix is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
 
 Changes to configuration files persist across reboots. The overlay partition is limited in size -- use SD card or NFS for large files. The SSH shell banner displays overlay usage statistics, so you can see at a glance how much overlay space is consumed.
 

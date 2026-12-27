@@ -53,7 +53,9 @@ Both SEI metadata mode (default) and an optional **burn-in** mode are supported.
 
 The Timelapse tool is part of the streamer packages instead of a shared Tools page. On Prudynt (stable) it works via a cron schedule invoking the streamer's `timelapse` command; on Raptor (master) it drives the `[timelapse]` section of `raptor.conf` (enabled, interval, playback\_fps, file\_frames, max\_mb) through `raptorctl`, with native capture and rotation -- no cron needed. Find it under the Services menu on both streamers.
 
-On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots.
+On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots. Recent TIMPS builds also make timelapse more resilient: a failed shot write (for example a full or wedged SD card) backs off and retries instead of retrying in a tight loop, the pruning rule never shortens a long configured interval, and on cameras with no working clock sync a pruning run no longer deletes the shots it took in the same run.
+
+Note for fixqp: TIMPS documents that under the fixqp rate control the encoder's Access Unit size is limited to about 1 MiB when a low QP is set -- at very high quality on a high-resolution stream this can cap the effective bitrate.
 
 ## Security Notes
 

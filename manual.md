@@ -228,7 +228,9 @@ Both SEI metadata mode (default) and an optional **burn-in** mode are supported.
 
 The Timelapse tool is part of the streamer packages instead of a shared Tools page. On Prudynt (stable) it works via a cron schedule invoking the streamer's `timelapse` command; on Raptor (master) it drives the `[timelapse]` section of `raptor.conf` (enabled, interval, playback\_fps, file\_frames, max\_mb) through `raptorctl`, with native capture and rotation -- no cron needed. Find it under the Services menu on both streamers.
 
-On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots.
+On TIMPS cameras the built-in timelapse player in the camera's web UI serves frames without closing the connection each time and keeps a deeper prefetch window, so playback does not stutter between shots. Recent TIMPS builds also make timelapse more resilient: a failed shot write (for example a full or wedged SD card) backs off and retries instead of retrying in a tight loop, the pruning rule never shortens a long configured interval, and on cameras with no working clock sync a pruning run no longer deletes the shots it took in the same run.
+
+Note for fixqp: TIMPS documents that under the fixqp rate control the encoder's Access Unit size is limited to about 1 MiB when a low QP is set -- at very high quality on a high-resolution stream this can cap the effective bitrate.
 
 ## Security Notes
 
@@ -1423,7 +1425,7 @@ Custom kernel parameters belong in drop-in files under `/etc/sysctl.d/` -- any `
 
 ## Hostname
 
-The hostname suffix is derived at boot from the SoC serial number (same function that generates the MAC), and it is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
+The hostname suffix is derived at boot from the SoC serial number, which current builds read from the chip's eFuse ID (printed in hexadecimal by `soc -s`, with the MAC address as salt fallback on a chip that has no ID). Earlier builds joined unrelated fuse words in decimal; if you relied on the old decimal string, note the format changed. The suffix is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
 
 Changes to configuration files persist across reboots. The overlay partition is limited in size -- use SD card or NFS for large files. The SSH shell banner displays overlay usage statistics, so you can see at a glance how much overlay space is consumed.
 
@@ -1577,6 +1579,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 **SC5336 (T41) broken image after an update:** the SC5336 driver on T41 boards reads the sensor's chip revision as streaming starts; a read taken too early could return the wrong revision and start the sensor with the wrong settings (odd or broken picture). The driver now reads the revision with deterministic timing on every boot. If your SC5336 T41 camera misbehaved after a firmware update, flash a current build.
 
 **T30: stream fails to start (ciao builds):** on T30 boards the video encoder used to be created through a 1-second retry loop; when the first stream channel starts late -- typically after the memory pool has fragmented over a long uptime -- encoder creation could keep failing and the camera produced no stream until a reboot. Current ciao builds create the encoder directly in the channel-creation call, so a late start succeeds. If your T30 camera intermittently shows no stream, update to a current build.
+
+**Streams stop on tiny free memory (RMEM pool too small):** several T31x and T23 camera profiles shipped an RMEM (video memory carveout) size that was too small for Raptor's default buffer pools -- the main stream could lose its second buffer, or pools only fit with motion detection off, showing up as a stream that fails to start or dies erratically (mainly on cameras with small flash/RAM budgets: certain eufy, GNCC, Mercusys MC510, LitoKam M1 and Xiaomi Xiaofang T20L models). Current builds raise RMEM on the affected profiles (for example 23 to 25 MB or 25 to 27 MB) so the pools fit with motion on. If your camera's model is affected, a firmware update fixes it; the symptom on a current build would instead appear as unusually low free memory reported at boot.
 
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 

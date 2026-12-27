@@ -40,6 +40,8 @@ Thingino detects the image sensor by its ID at boot. If the wrong sensor driver 
 
 **T30: stream fails to start (ciao builds):** on T30 boards the video encoder used to be created through a 1-second retry loop; when the first stream channel starts late -- typically after the memory pool has fragmented over a long uptime -- encoder creation could keep failing and the camera produced no stream until a reboot. Current ciao builds create the encoder directly in the channel-creation call, so a late start succeeds. If your T30 camera intermittently shows no stream, update to a current build.
 
+**Streams stop on tiny free memory (RMEM pool too small):** several T31x and T23 camera profiles shipped an RMEM (video memory carveout) size that was too small for Raptor's default buffer pools -- the main stream could lose its second buffer, or pools only fit with motion detection off, showing up as a stream that fails to start or dies erratically (mainly on cameras with small flash/RAM budgets: certain eufy, GNCC, Mercusys MC510, LitoKam M1 and Xiaomi Xiaofang T20L models). Current builds raise RMEM on the affected profiles (for example 23 to 25 MB or 25 to 27 MB) so the pools fit with motion on. If your camera's model is affected, a firmware update fixes it; the symptom on a current build would instead appear as unusually low free memory reported at boot.
+
 Camera sensors **cannot** be identified visually. Check `/proc/device-info` or boot logs for the sensor model. GalaxyCore sensors (GC-prefixed) generally have better low-light performance.
 
 ## Purple / Pink / Tinted Picture
