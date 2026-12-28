@@ -46,6 +46,8 @@ GPIO pins for SD card power and WiFi modules are configured in `/etc/thingino.js
 
 Custom kernel parameters belong in drop-in files under `/etc/sysctl.d/` -- any `*.conf` file there is applied at boot by the `S00sysctl` boot script (sysctl keys use dot-separated names, one `key = value` pair per line, for example `net.ipv4.tcp_syncookies = 1`). The main `/etc/sysctl.conf` is applied first, then the drop-ins. This is the supported place for tuning networking or VM behavior; changes made directly with `sysctl -w` at runtime are lost on reboot unless also added as a drop-in.
 
+The firmware itself ships one of these drop-ins: on 7.x-kernel builds, `/etc/sysctl.d/10-vm.conf` sets `vm.watermark_boost_factor = 0`. The kernel otherwise raises its memory reserve by 4 MB each time an allocation crosses a memory-block type boundary; a small camera only has a few blocks, so the boost repeated about 14 times a second and eventually evicted the camera's own programs from RAM (stream stalls, snapshots timing out -- see [Troubleshooting](13-troubleshooting.md#stalls-on-low-ram-7x-kernel)). Turning the boost off fixed both. 3.10 and 4.4 kernels have no such boost, so the file only exists on 7.x builds.
+
 ## Hostname
 
 The hostname suffix is derived at boot from the SoC serial number, which current builds read from the chip's eFuse ID (printed in hexadecimal by `soc -s`, with the MAC address as salt fallback on a chip that has no ID). Earlier builds joined unrelated fuse words in decimal; if you relied on the old decimal string, note the format changed. The suffix is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
