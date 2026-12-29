@@ -48,6 +48,8 @@ Custom kernel parameters belong in drop-in files under `/etc/sysctl.d/` -- any `
 
 The firmware itself ships one of these drop-ins: on 7.x-kernel builds, `/etc/sysctl.d/10-vm.conf` sets `vm.watermark_boost_factor = 0`. The kernel otherwise raises its memory reserve by 4 MB each time an allocation crosses a memory-block type boundary; a small camera only has a few blocks, so the boost repeated about 14 times a second and eventually evicted the camera's own programs from RAM (stream stalls, snapshots timing out -- see [Troubleshooting](13-troubleshooting.md#stalls-on-low-ram-7x-kernel)). Turning the boost off fixed both. 3.10 and 4.4 kernels have no such boost, so the file only exists on 7.x builds.
 
+The same drop-in also sets `vm.percpu_pagelist_high_fraction = 200` on 7.x builds. Each CPU by default hoards up to 1/16 of total RAM as private free pages -- several hundred kilobytes on a 32 MB camera -- that nothing else can use. Raising the fraction shrinks that per-CPU cache to a few kilobytes and returns the rest to the shared pool.
+
 ## Hostname
 
 The hostname suffix is derived at boot from the SoC serial number, which current builds read from the chip's eFuse ID (printed in hexadecimal by `soc -s`, with the MAC address as salt fallback on a chip that has no ID). Earlier builds joined unrelated fuse words in decimal; if you relied on the old decimal string, note the format changed. The suffix is never regenerated from a later MAC change. A custom hostname set via `conf s hostname` is stored in the provisioning key/value store and applied on boot.
