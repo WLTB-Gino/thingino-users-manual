@@ -92,6 +92,8 @@ scp -O file.txt root@hostname.local:/tmp/
 
 Without `-O`, OpenSSH defaults to the SFTP protocol and the transfer will fail.
 
+**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash, a bit rough on rare words and names) and **Micro-Voca** (~2.5 MB of flash, better with rare words and names). Without the package, announcements keep needing internet as described above.
+
 ## Voice Announcements
 
 Cameras with a speaker can talk: press-and-hold events, configuration-portal announcements and status messages are spoken through canned voice clips (`tell` voice announcements). You may hear these during setup, when the configuration portal opens, or from the physical setup button.

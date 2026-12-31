@@ -160,6 +160,8 @@ curl -X POST http://127.0.0.1:8880/control -d '{"sensor.fps":15,"persist":false}
 
 The ISP retimes the sensor without interrupting the streamer (tested 25 <-> 15 fps live on a T30). Add `"persist":false` so hook runs do not rewrite `/etc/timps.conf` on every switch.
 
+Recent TIMPS day/night fixes (December 2026): a lamp switching on **during** a dark check or a look is now read again instead of being ignored, so night ends sooner after someone turns on a light; a light coming back **right after** the camera switched to night no longer flips it straight back to day (that rapid flip used to leave night mode stuck until the next full check); and a brightness change around a check no longer pins the camera in night mode. The bookkeeping behind these cases was also reworked so a railed (sensor-limit) check can learn again. If your TIMPS camera ignored lights coming on at night or flapped right after switching, update to a build with TIMPS 1.15+ / these fixes.
+
 ## Auto-Exposure Gain Limits
 
 The night-time auto-exposure ceiling (maximum sensor gain) is read from the sensor driver's gain table. Two GalaxyCore drivers advertised a wrong ceiling: the GC8613 on T41 boards and the GC1084 on T31 builds (kernel 4.4) did not use the real top row of their gain tables, so night-time auto-exposure could stop boosting too early or apply gain outside the table. Current builds read the true maximum on both sensors. If night shots from a GC8613 or GC1084 camera look darker than the hardware should allow, update to a current build.
@@ -204,6 +206,8 @@ Match IR LED beam angle to your lens:
 ## White Light LEDs
 
 Some cameras include white light LEDs for full-color night vision. Control them via the Web UI, `jct`, or Home Assistant.
+
+Some boards wire the floodlight to a kernel status LED instead of a plain GPIO (the Wyze Cam Pan v4 does, for example). Current Raptor builds drive those automatically too: `light white` and the Web UI button work there without extra configuration. If white light control does nothing on your camera, update to a current build; older setups on boards wired this way can still toggle the LED from the shell with `led w on` / `led w off`.
 
 ---
 

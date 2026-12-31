@@ -163,6 +163,8 @@ scp -O file.txt root@hostname.local:/tmp/
 
 Without `-O`, OpenSSH defaults to the SFTP protocol and the transfer will fail.
 
+**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash, a bit rough on rare words and names) and **Micro-Voca** (~2.5 MB of flash, better with rare words and names). Without the package, announcements keep needing internet as described above.
+
 ## Voice Announcements
 
 Cameras with a speaker can talk: press-and-hold events, configuration-portal announcements and status messages are spoken through canned voice clips (`tell` voice announcements). You may hear these during setup, when the configuration portal opens, or from the physical setup button.
@@ -444,6 +446,8 @@ ffmpeg -i rtsp://thingino:thingino@192.168.1.10:554/ch1 -map 0 -c copy -f mpegts
 
 **Digest authentication (December 2026):** on Raptor development builds the RTSP server supports digest auth per RFC 7616 (`qop=auth`, standard replay protection). This matters for older setups that only implemented the legacy basic scheme or that hard-code a digest realm — if a viewer or NVR stopped authenticating after an update, update its RTSP credentials handling or switch the client to digest.
 
+**On-demand encoding (Raptor, development builds):** setting `on_demand = true` on a stream in `/etc/raptor.conf` makes the camera encode that stream only while something is actually reading it (an RTSP viewer, a browser preview, a recording). When the last reader disconnects, the encoder keeps running for a short grace period (`linger`, default 5 seconds) and then stops; it starts again automatically on the next viewer. The sensor keeps running the whole time, so there is no startup delay beyond the first keyframe. This saves CPU and power on cameras that are only watched occasionally. Not yet exposed in the Web UI -- edit the config with `raptorctl config set stream0 on_demand true` and restart the streamer.
+
 ### Low-latency playback (mpv)
 
 ```sh
@@ -517,6 +521,12 @@ The endpoint is compiled in behind a build flag and **runtime-gated by `webrtc.e
 ### WebRTC Audio on AAC Cameras (`audio.codec2`)
 
 TIMPS can run an optional **second audio encode** whose only job is to feed WebRTC's G.711-only path: the camera encodes AAC (for RTSP/fMP4) and PCMU side by side. `audio.codec2` in `/etc/timps.conf` accepts `pcmu` or `off` and defaults to `pcmu` on WebRTC builds. `audio.gain` defaults to 25, and inbound SRTCP replay protection is keyed per sender SSRC.
+
+### USB webcam gadget
+
+The camera's USB port can act as a **USB webcam**: plug it into a computer and it appears as a standard UVC camera (with an optional USB microphone), no drivers needed -- handy for machines with no network access to the camera, or for USB-only setups like the thingino dev backpack.
+
+On builds with the Raptor streamer, enable it in `/etc/raptor.conf` (`raptorctl config set webcam enabled true`, then restart the streamer) and plug in the cable; the USB port is used by the gadget while this is on. Options include which ring feeds the 1080p/360p JPEG and H.264 feeds, the number of USB buffers (lowered automatically on small-RAM cameras), the USB microphone (needs `[audio] codec = l16`), and whether the gadget also exposes a USB serial console (`console`, default on -- a root shell over the same cable). On mainline-kernel (7.x) builds the gadget is assembled from the standard kernel USB functions and supports H.264 at 30 fps; on vendor kernels (3.10/4.4) it uses the patched `g_webcam` module. A USB power-only cable will not work -- the port must carry data.
 
 ## ONVIF
 
@@ -1021,6 +1031,8 @@ curl -X POST http://127.0.0.1:8880/control -d '{"sensor.fps":15,"persist":false}
 
 The ISP retimes the sensor without interrupting the streamer (tested 25 <-> 15 fps live on a T30). Add `"persist":false` so hook runs do not rewrite `/etc/timps.conf` on every switch.
 
+Recent TIMPS day/night fixes (December 2026): a lamp switching on **during** a dark check or a look is now read again instead of being ignored, so night ends sooner after someone turns on a light; a light coming back **right after** the camera switched to night no longer flips it straight back to day (that rapid flip used to leave night mode stuck until the next full check); and a brightness change around a check no longer pins the camera in night mode. The bookkeeping behind these cases was also reworked so a railed (sensor-limit) check can learn again. If your TIMPS camera ignored lights coming on at night or flapped right after switching, update to a build with TIMPS 1.15+ / these fixes.
+
 ## Auto-Exposure Gain Limits
 
 The night-time auto-exposure ceiling (maximum sensor gain) is read from the sensor driver's gain table. Two GalaxyCore drivers advertised a wrong ceiling: the GC8613 on T41 boards and the GC1084 on T31 builds (kernel 4.4) did not use the real top row of their gain tables, so night-time auto-exposure could stop boosting too early or apply gain outside the table. Current builds read the true maximum on both sensors. If night shots from a GC8613 or GC1084 camera look darker than the hardware should allow, update to a current build.
@@ -1065,6 +1077,8 @@ Match IR LED beam angle to your lens:
 ## White Light LEDs
 
 Some cameras include white light LEDs for full-color night vision. Control them via the Web UI, `jct`, or Home Assistant.
+
+Some boards wire the floodlight to a kernel status LED instead of a plain GPIO (the Wyze Cam Pan v4 does, for example). Current Raptor builds drive those automatically too: `light white` and the Web UI button work there without extra configuration. If white light control does nothing on your camera, update to a current build; older setups on boards wired this way can still toggle the LED from the shell with `led w on` / `led w off`.
 
 ---
 
@@ -1736,6 +1750,7 @@ The camera can send its logs to a central syslog server (configurable in the Web
 | **IVS** | Intelligent Video System (hardware motion detection) |
 | **JCT** | JSON Configuration Tool (Thingino CLI) |
 | **Matter** | Smart-home connectivity standard; controllers (Home Assistant, Apple Home, Google Home) discover and control devices locally. Thingino cameras join via the optional `thingino-matter` package (daemon `rmtd`, Services > Matter) |
+| **starchy** | Offline text-to-speech that runs on the camera (optional `thingino-starchy` package, needs audio support). Lets the `tell` voice announcements speak without internet; two voices: Kanti Tiny (~260 KB flash) and Micro-Voca (~2.5 MB) |
 | **NVR** | Network Video Recorder |
 | **ONVIF** | Open Network Video Interface Forum (standard) |
 | **OSD** | On-Screen Display |

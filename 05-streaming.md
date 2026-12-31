@@ -21,6 +21,8 @@ ffmpeg -i rtsp://thingino:thingino@192.168.1.10:554/ch1 -map 0 -c copy -f mpegts
 
 **Digest authentication (December 2026):** on Raptor development builds the RTSP server supports digest auth per RFC 7616 (`qop=auth`, standard replay protection). This matters for older setups that only implemented the legacy basic scheme or that hard-code a digest realm — if a viewer or NVR stopped authenticating after an update, update its RTSP credentials handling or switch the client to digest.
 
+**On-demand encoding (Raptor, development builds):** setting `on_demand = true` on a stream in `/etc/raptor.conf` makes the camera encode that stream only while something is actually reading it (an RTSP viewer, a browser preview, a recording). When the last reader disconnects, the encoder keeps running for a short grace period (`linger`, default 5 seconds) and then stops; it starts again automatically on the next viewer. The sensor keeps running the whole time, so there is no startup delay beyond the first keyframe. This saves CPU and power on cameras that are only watched occasionally. Not yet exposed in the Web UI -- edit the config with `raptorctl config set stream0 on_demand true` and restart the streamer.
+
 ### Low-latency playback (mpv)
 
 ```sh
@@ -94,6 +96,12 @@ The endpoint is compiled in behind a build flag and **runtime-gated by `webrtc.e
 ### WebRTC Audio on AAC Cameras (`audio.codec2`)
 
 TIMPS can run an optional **second audio encode** whose only job is to feed WebRTC's G.711-only path: the camera encodes AAC (for RTSP/fMP4) and PCMU side by side. `audio.codec2` in `/etc/timps.conf` accepts `pcmu` or `off` and defaults to `pcmu` on WebRTC builds. `audio.gain` defaults to 25, and inbound SRTCP replay protection is keyed per sender SSRC.
+
+### USB webcam gadget
+
+The camera's USB port can act as a **USB webcam**: plug it into a computer and it appears as a standard UVC camera (with an optional USB microphone), no drivers needed -- handy for machines with no network access to the camera, or for USB-only setups like the thingino dev backpack.
+
+On builds with the Raptor streamer, enable it in `/etc/raptor.conf` (`raptorctl config set webcam enabled true`, then restart the streamer) and plug in the cable; the USB port is used by the gadget while this is on. Options include which ring feeds the 1080p/360p JPEG and H.264 feeds, the number of USB buffers (lowered automatically on small-RAM cameras), the USB microphone (needs `[audio] codec = l16`), and whether the gadget also exposes a USB serial console (`console`, default on -- a root shell over the same cable). On mainline-kernel (7.x) builds the gadget is assembled from the standard kernel USB functions and supports H.264 at 30 fps; on vendor kernels (3.10/4.4) it uses the patched `g_webcam` module. A USB power-only cable will not work -- the port must carry data.
 
 ## ONVIF
 
