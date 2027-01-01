@@ -92,7 +92,7 @@ scp -O file.txt root@hostname.local:/tmp/
 
 Without `-O`, OpenSSH defaults to the SFTP protocol and the transfer will fail.
 
-**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash, a bit rough on rare words and names) and **Micro-Voca** (~2.5 MB of flash, better with rare words and names). Without the package, announcements keep needing internet as described above.
+**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash) and **Micro-Voca** (~2.5 MB of flash, better with rare words). The small Kanti Tiny voice keeps improving with each release: recent versions read names (Max), dates, timers and ranges with units, minus temperatures and web addresses correctly, and no longer leave a faint noise after a line without a full stop -- if spoken dates or names came out garbled on your build, update the firmware. Without the package, announcements keep needing internet as described above.
 
 ## Voice Announcements
 

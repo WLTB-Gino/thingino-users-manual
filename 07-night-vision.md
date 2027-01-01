@@ -209,6 +209,8 @@ Some cameras include white light LEDs for full-color night vision. Control them 
 
 Some boards wire the floodlight to a kernel status LED instead of a plain GPIO (the Wyze Cam Pan v4 does, for example). Current Raptor builds drive those automatically too: `light white` and the Web UI button work there without extra configuration. If white light control does nothing on your camera, update to a current build; older setups on boards wired this way can still toggle the LED from the shell with `led w on` / `led w off`.
 
+The Pan v4 floodlight itself needed a profile fix in the camera definition (early exp builds declared the lamp as a status LED, so the White LED button did nothing on it): current builds drive it directly as a white light, and the old `led w` toggle disappears with that change. If your Pan v4 white-light button was silent, update to a build from January 2027 or later.
+
 ---
 
 <- [Previous: Storage and Recording](06-storage.md) | [Next: Motion Detection and Alerts](08-motion-alerts.md) ->

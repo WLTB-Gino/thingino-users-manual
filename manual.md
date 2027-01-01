@@ -163,7 +163,7 @@ scp -O file.txt root@hostname.local:/tmp/
 
 Without `-O`, OpenSSH defaults to the SFTP protocol and the transfer will fail.
 
-**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash, a bit rough on rare words and names) and **Micro-Voca** (~2.5 MB of flash, better with rare words and names). Without the package, announcements keep needing internet as described above.
+**Offline voice announcements (starchy):** builds with the optional `thingino-starchy` package (needs audio support) can speak `tell` announcements without any internet connection -- the camera generates the speech itself. `tell "%ip"` now announces the IP address even when the camera is offline, and the time announcement is a friendlier spoken format ("Wednesday, December 31, 03:30 PM"). Two voices ship: **Kanti Tiny** (default, ~260 KB of flash) and **Micro-Voca** (~2.5 MB of flash, better with rare words). The small Kanti Tiny voice keeps improving with each release: recent versions read names (Max), dates, timers and ranges with units, minus temperatures and web addresses correctly, and no longer leave a faint noise after a line without a full stop -- if spoken dates or names came out garbled on your build, update the firmware. Without the package, announcements keep needing internet as described above.
 
 ## Voice Announcements
 
@@ -1079,6 +1079,8 @@ Match IR LED beam angle to your lens:
 Some cameras include white light LEDs for full-color night vision. Control them via the Web UI, `jct`, or Home Assistant.
 
 Some boards wire the floodlight to a kernel status LED instead of a plain GPIO (the Wyze Cam Pan v4 does, for example). Current Raptor builds drive those automatically too: `light white` and the Web UI button work there without extra configuration. If white light control does nothing on your camera, update to a current build; older setups on boards wired this way can still toggle the LED from the shell with `led w on` / `led w off`.
+
+The Pan v4 floodlight itself needed a profile fix in the camera definition (early exp builds declared the lamp as a status LED, so the White LED button did nothing on it): current builds drive it directly as a white light, and the old `led w` toggle disappears with that change. If your Pan v4 white-light button was silent, update to a build from January 2027 or later.
 
 ---
 
